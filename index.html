@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>StickLab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#f4f5f8;--fg:#14151c;--card:#fff;--mut:#6a6e7c;--line:#dfe1e8;--ac:#ff3d81;--ac2:#2b6cff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#f2f3f7;--card:#111217;--mut:#9a9eae;--line:#262833;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--fg:#f2f3f7;--card:#111217;--mut:#9a9eae;--line:#262833;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 'DM Sans',system-ui,sans-serif}
+h1,h2,h3{font-family:'Bricolage Grotesque','DM Sans',sans-serif;margin:0 0 .4em;line-height:1.1}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+.logo{font:800 22px 'Bricolage Grotesque',sans-serif;margin-right:auto}.logo b{color:var(--ac)}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;transition:transform .12s,background .12s}
+button:hover{transform:translateY(-1px)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}button.on{border-color:var(--ac2);background:color-mix(in srgb,var(--ac2) 15%,var(--card))}
+select,input[type=text],input[type=number]{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+nav{display:flex;gap:6px}main{max-width:1100px;margin:0 auto;padding:14px}
+.view{display:none}.view.act{display:block}
+.hero{padding:28px 0}.hero h1{font-size:clamp(34px,8vw,64px);max-width:12em}
+.hero p{color:var(--mut);max-width:34em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.th{border:1px solid var(--line);border-radius:12px;padding:6px;background:var(--card);text-align:center}
+.cb{background:conic-gradient(#8883 25%,#0000 0 50%,#8883 0 75%,#0000 0) 0 0/16px 16px;border-radius:10px}
+.th canvas,.th img{width:100%;display:block;border-radius:8px}
+.ed{display:grid;gap:12px}@media(min-width:860px){.ed{grid-template-columns:1fr 300px}}
+.stage{overflow:auto;text-align:center;padding:8px;height:min(40vh,86vw,520px);min-height:180px;overscroll-behavior:contain}.ed>div:first-child{position:sticky;top:calc(var(--hh,56px) + env(safe-area-inset-top,0px));z-index:3;background:var(--bg);align-self:start}@media(max-width:859px){.ed{display:flex;flex-direction:column}}.tb{flex-wrap:nowrap;overflow-x:auto}.tb button{min-width:42px;font-size:18px;padding:6px}.hb{padding:10px 16px}.hb:active{background:var(--ac);color:#fff;border-color:var(--ac)}.stage{display:flex}.stage>.cb{margin:auto;flex:none}.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}#hbtn,#sbtn{padding:8px}#sp{display:none;position:fixed;right:10px;top:calc(var(--hh,56px) + env(safe-area-inset-top,0px) + 4px);z-index:30;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:220px;flex-direction:column;gap:8px;box-shadow:0 8px 30px #0004}#sp nav{flex-direction:column}#sp nav button,#sp select,#sp>button{width:100%;text-align:left}.ed>div{min-width:0}#cv{display:block}#cv{touch-action:none;max-width:none;border:1px solid var(--line)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}.row label{color:var(--mut);font-size:13px}
+#emo{display:none}#emo.open{display:block}
+.emg{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));max-height:170px;overflow:auto;margin-top:6px}
+.emg button{font-size:24px;border:0;background:none;padding:4px}
+#err{color:#fff;background:#d6283d;border-radius:10px;padding:8px 12px;margin:8px 0;display:none}
+.note{color:var(--mut);font-size:13px}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid var(--line)}
+.ok{color:#18a35a;font-weight:700}.bad{color:#d6283d;font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="logo">Stick<b>Lab</b></div>
+<nav><button data-v="home" class="on">⌂</button><button data-v="ed" data-i="2"></button><button data-v="lib" data-i="3"></button><button data-v="ex" data-i="4"></button></nav>
+<select id="lang" aria-label="Language"></select><button id="theme" aria-label="Theme">◐</button></header>
+<main>
+<div id="err" role="alert"></div>
+<section class="view act" id="home">
+<div class="hero"><h1>StickLab</h1><p data-i="0"></p><p><button class="hb" id="go" data-i="1"></button> <button class="hb" id="gc">Compressor</button> <button class="hb" id="gp">Photo Studio</button></p></div>
+<div class="card"><h3>Recent</h3><div class="grid" id="recent"></div><p class="note" id="rnone">No stickers yet. Press Create Sticker.</p></div>
+<div class="card"><h3>How it works</h3><div class="row" id="hw"></div><p class="note" id="hwt"></p></div>
+<div class="card"><h3>What is real, and what is not</h3><p class="note"><b>Background removal</b> here is a real colour-keying algorithm that flood-fills from the image edges. It works well on plain backgrounds and poorly on busy ones. AI cut-out needs a model or API (for example remove.bg with an API key, or a server running a segmentation model). A published page cannot call those services, so it is not included. Use the erase and restore brush to fix edges.<br><b>Not included in this build:</b> crop tool, pinch gestures (use the sliders), emoji name search, WhatsApp pack manager with reorder, collections, and the Android “Add to WhatsApp” intent (it needs a native-app bridge, so export WebP files and import them with a sticker-maker app).<br><b>Storage:</b> projects are saved in this browser’s localStorage (about 5 MB). Clearing site data deletes them, so export what you want to keep. Platform limits shown in Export come from public documentation and may change; check each platform before uploading.</p></div>
+</section>
+
+<section class="view" id="ed"><div class="ed">
+<div><div class="card stage"><div class="cb" style="display:inline-block"><canvas id="cv" width="512" height="512"></canvas></div></div>
+<div class="row tb"><button id="un" aria-label="Undo">↶</button><button id="re" aria-label="Redo">↷</button><input type="range" id="zoom" min="30" max="200" value="70" style="width:80px" aria-label="Zoom"><button class="tab on" data-t="add" aria-label="Add">➕</button><button class="tab" data-t="layer" aria-label="Edit layer">🎚</button><button class="tab" data-t="st" aria-label="Sticker">⚙</button><button class="tab" data-t="an" aria-label="Animation">🎞</button><button id="gx2" aria-label="Export">📤</button></div></div>
+<div>
+<div class="card"><div class="row"><input type="text" id="nm" aria-label="Name"></div>
+<div class="row"><select id="upl" aria-label="Upload" style="background:var(--ac);color:#fff;font-weight:700;border-color:var(--ac)"><option value="">Upload</option><option value="i">Image</option><option value="p">PDF</option></select><input type="file" id="pdf" accept="application/pdf" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1"><input type="file" id="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1">
+<button id="addt" data-i="7"></button><button id="emb" data-i="8"></button><select id="shp" aria-label="Shape"><option value="">▲ ●</option><option value="circle">●</option><option value="rect">■</option><option value="star">★</option><option value="heart">♥</option></select></div>
+<div id="emo" class="card"><div class="row" id="ect"></div><div class="row"><label>Skin tone</label><select id="tone"><option value="">–</option><option>🏻</option><option>🏼</option><option>🏽</option><option>🏾</option><option>🏿</option></select></div><div class="emg" id="emg"></div></div>
+</div>
+<div class="card" id="props"><h3>Layer</h3><p class="note" id="nosel">Tap a layer on the canvas to edit it.</p>
+<div id="pp" style="display:none">
+<div class="row"><label>Size</label><input type="range" id="sz" min="10" max="400" value="100"><label>Rotate</label><input type="range" id="rt" min="-180" max="180" value="0"></div>
+<div id="tx"><div class="row"><input type="text" id="tt"><select id="ft"><option>sans-serif</option><option>serif</option><option>monospace</option><option>Impact</option><option>cursive</option></select></div>
+<div class="row"><label>Fill</label><input type="color" id="fc" value="#ffffff"><label>Outline</label><input type="color" id="oc" value="#000000"><label>Width</label><input type="number" id="ow" min="0" max="30" value="6" style="width:64px"><label><input type="checkbox" id="sh"> Shadow</label></div></div>
+<div id="sc" style="display:none"><div class="row"><label>Colour</label><input type="color" id="shc" value="#ff3d81"></div></div>
+<div id="im" style="display:none"><div class="row"><button class="p" id="rm" data-i="6"></button><label>Tolerance</label><input type="range" id="tol" min="5" max="120" value="40"></div>
+<div class="row"><label><input type="checkbox" id="keep" checked> Keep main object only</label><label><input type="checkbox" id="glob"> Also remove enclosed areas</label></div><div class="row"><button id="wd">Tap a colour to remove</button><button id="ls">Select area to remove</button></div>
+<div class="row"><button id="orig">Original / Result</button><button id="be">Erase</button><button id="br">Restore</button><label>Brush</label><input type="range" id="bs" min="4" max="80" value="24"></div></div>
+<div class="row"><button id="fw">Forward</button><button id="bk">Back</button><button id="dl" data-i="15"></button></div></div></div>
+<div class='card' id='anp'><h3>Animation (GIF)</h3><p class='note'>Tap a layer, pick a motion, press Play. Then export it as GIF.</p><div class='row'><select id='lan' aria-label='Motion'><option value='none'>No animation</option><option value='bounce'>Bounce</option><option value='spin'>Spin</option><option value='pulse'>Pulse</option><option value='shake'>Shake</option><option value='fade'>Fade</option><option value='slide'>Slide</option><option value='float'>Float</option></select><select id='lsp' aria-label='Speed'><option value='1'>1×</option><option value='2'>2×</option><option value='3'>3×</option></select></div><div class='row'><button class='p' id='play'>▶ Play</button><button id='ang'>Make GIF</button></div></div><div class="card"><button class="p" id="gx" data-i="4" style="width:100%"></button></div><div class="card"><div class="row"><label><input type="checkbox" id="bd"> White sticker border</label></div><div class="row"><button id="ns" data-i="14"></button><button id="ds">Duplicate</button><button id="xs" data-i="15"></button></div></div>
+</div></div></section>
+
+<section class='view' id='ph'><h2>Photo Studio</h2>
+<div class='phs' style='position:sticky;top:calc(var(--hh,56px) + env(safe-area-inset-top,0px));z-index:3;background:var(--bg);text-align:center;padding:6px 0'><div class='cb' style='display:inline-block'><canvas id='pv' width='300' height='200' style='display:block;max-width:100%;max-height:36vh;touch-action:none'></canvas></div></div>
+<div class='card'><div class='row'><input type='file' id='pf0' accept='image/*'><button id='prot'>⟳ Rotate</button><button id='pre'>Reset</button></div>
+<div class='row'><label>Look</label><select id='plk'><option value='none'>Original</option><option value='cin'>Cinematic (teal and orange)</option><option value='warm'>Warm film</option><option value='cool'>Cool</option><option value='noir'>Noir (black and white)</option><option value='vint'>Vintage fade</option></select></div>
+<div class='row'><label>Crop</label><select id='par'><option value='o'>Original</option><option value='1:1'>1:1</option><option value='4:5'>4:5</option><option value='3:4'>3:4</option><option value='4:3'>4:3</option><option value='16:9'>16:9</option><option value='9:16'>9:16</option></select><label>Zoom</label><input type='range' id='pz' min='100' max='300' value='100'></div>
+<div class='row'><label>Move X</label><input type='range' id='px' min='0' max='100' value='50'><label>Move Y</label><input type='range' id='py' min='0' max='100' value='50'></div>
+<div class='row'><label>Background blur %</label><input type='range' id='pbl' min='0' max='100' value='0'><label>Focus width %</label><input type='range' id='pfs' min='10' max='150' value='45'><label>Focus height %</label><input type='range' id='pfh' min='10' max='150' value='58'><label>Softness %</label><input type='range' id='pfe' min='0' max='100' value='40'><select id='pfsh' aria-label='Focus shape'><option value='o'>Oval</option><option value='r'>Rectangle</option></select></div><p class='note'>Blur keeps a soft oval in focus. Tap or drag on the preview to place it. It does not detect the subject by itself.</p>
+<div class='row'><label>Brightness</label><input type='range' id='pbr' min='-50' max='50' value='0'><label>Contrast</label><input type='range' id='pct' min='-50' max='50' value='0'></div>
+<div class='row'><label>Colour</label><input type='range' id='psa' min='-100' max='100' value='0'><label>Vignette %</label><input type='range' id='pvg' min='0' max='100' value='0'></div>
+<div class='row'><label>Film grain %</label><input type='range' id='pgr' min='0' max='100' value='0'><label><input type='checkbox' id='plb'> Cinematic black bars</label></div>
+<div class='row'><label>Max file size</label><input type='number' id='pts' min='0' step='any' placeholder='no limit' style='width:100px'><select id='ptu'><option value='1024'>KB</option><option value='1048576' selected>MB</option><option value='1073741824'>GB</option></select><label><input type='checkbox' id='pal'> Allow quality loss</label></div><div class='row'><select id='pfm'><option value='png'>PNG</option><option value='jpeg'>JPG</option><option value='webp'>WebP</option></select><button class='p' id='pdl'>Download</button></div><p class='note' id='pres'></p></div></section>
+<section class="view" id="cp"><h2>Compressor</h2><div class='card'><div class='row'><input type='file' id='cf' accept='image/*,application/pdf,*/*'></div>
+<div class='row'><div><div class='note'>Before</div><div class='cb' style='width:min(44vw,190px);overflow:auto;max-height:260px'><canvas id='cpv' width='150' height='150' style='width:100%'></canvas></div></div><div><div class='note'>After</div><div class='cb' style='width:min(44vw,190px);overflow:auto;max-height:260px'><canvas id='cpv2' width='150' height='150' style='width:100%'></canvas></div></div><table style='flex:1;min-width:230px'><tr><td>Name</td><td id='c1'>-</td></tr><tr><td>Type</td><td id='c2'>-</td></tr><tr><td>Original size</td><td id='c3'>-</td></tr><tr><td>Pixels / pages</td><td id='c4'>-</td></tr><tr><td>New size</td><td id='c5'>-</td></tr></table></div>
+<div class='row'><label><input type='checkbox' id='c100'> Actual pixels (check sharpness)</label></div><div class='row'><label>Output</label><select id='cfm'></select><label>Max size</label><input type='number' id='cts' min='0' step='any' placeholder='half of original' style='width:120px'><select id='ctu'><option value='1024'>KB</option><option value='1048576'>MB</option><option value='1073741824'>GB</option></select><label><input type='checkbox' id='cal' checked> Allow quality loss</label></div>
+<div class='row'><button class='p' id='cgo'>Compress</button><button id='cdl' disabled>Download</button></div><p class='note' id='cnote'>Images: JPG, PNG, WebP or PDF output. PDF: each page is turned into an image and rebuilt at about 190 dpi, so it stays readable but the text can no longer be selected. Other files: gzip (.gz), which only helps for files that are not already compressed. Leave Max size empty to aim for half the original.</p></div></section>
+<section class="view" id="lib"><h2 data-i="3"></h2><p class="note">Saved in this browser (localStorage, about 5 MB). Clearing site data removes it.</p><div class="grid" id="libg"></div></section>
+
+<section id="ex" style="margin-top:18px"><h2 data-i="4"></h2>
+<div class="card"><div class="row"><select id="md" aria-label="Export type"><option value="s">Sticker</option><option value="i">Image</option><option value="g">GIF</option></select><select id="pf" aria-label="Platform or size"></select></div>
+<div class="row" id="unr" style="display:none"><label>W</label><input type="number" id="uw" value="1024" min="16" max="2560" style="width:80px"><label>H</label><input type="number" id="uh" value="1024" min="16" max="2560" style="width:80px"><select id="uf"></select><select id="an" style="display:none"><option value="editor">Editor animation</option><option value="bounce">Bounce</option><option value="spin">Spin</option><option value="pulse">Pulse</option><option value="shake">Shake</option><option value="none">No animation</option></select><span id="ubs"><select id="ub"><option value="t">Transparent</option><option value="#ffffff">White</option><option value="#000000">Black</option><option value="c">Colour</option></select> <input type="color" id="uc" value="#ff3d81"></span></div><div class='row'><label>Max file size</label><input type='number' id='ts' min='0' step='any' placeholder='no limit' style='width:100px'><select id='tu'><option value='1024'>KB</option><option value='1048576'>MB</option><option value='1073741824'>GB</option></select><label><input type='checkbox' id='al'> Allow quality loss</label><span class='note'>Empty = no limit. A bigger limit gives a higher resolution and a bigger file. A smaller limit keeps quality as long as it can.</span></div>
+<div class="row"><div class="cb" style="width:200px"><canvas id="xp" style="width:100%"></canvas></div>
+<table style="flex:1;min-width:230px"><tr><td>Format</td><td id="i1"></td></tr><tr><td>Dimensions</td><td id="i2"></td></tr><tr><td>File size</td><td id="i3"></td></tr><tr><td>Transparency</td><td id="i4"></td></tr><tr><td>Status</td><td id="i5"></td></tr></table></div>
+<div class="row"><button class="p" id="dx"><span data-i="12"></span></button><button id="da">Download all in project</button></div>
+<p class="note" id="wf"></p></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LN={en:'English',bn:'বাংলা',hi:'हिन्दी',es:'Español',fr:'Français',ar:'العربية',pt:'Português',de:'Deutsch',ja:'日本語',ko:'한국어',zh:'中文'};
+const L={
+en:["Create once, customise freely, export everywhere.","Create Sticker","Editor","Library","Export","Upload image","Remove background","Add text","Emoji","Shape","Undo","Redo","Download","Save","New sticker","Delete"],
+bn:["একবার তৈরি করুন, ইচ্ছামতো সাজান, সব জায়গায় এক্সপোর্ট করুন।","স্টিকার তৈরি করুন","এডিটর","লাইব্রেরি","এক্সপোর্ট","ছবি আপলোড","ব্যাকগ্রাউন্ড সরান","টেক্সট যোগ","ইমোজি","আকৃতি","আনডু","রিডু","ডাউনলোড","সেভ","নতুন স্টিকার","মুছুন"],
+hi:["एक बार बनाएं, मनचाहा बदलें, हर जगह एक्सपोर्ट करें।","स्टिकर बनाएं","एडिटर","लाइब्रेरी","एक्सपोर्ट","इमेज अपलोड","बैकग्राउंड हटाएं","टेक्स्ट जोड़ें","इमोजी","आकार","पूर्ववत","फिर से","डाउनलोड","सेव","नया स्टिकर","हटाएं"],
+es:["Crea una vez, personaliza, exporta en todas partes.","Crear sticker","Editor","Biblioteca","Exportar","Subir imagen","Quitar fondo","Añadir texto","Emoji","Forma","Deshacer","Rehacer","Descargar","Guardar","Nuevo sticker","Eliminar"],
+fr:["Créez une fois, personnalisez, exportez partout.","Créer un sticker","Éditeur","Bibliothèque","Exporter","Importer une image","Supprimer l’arrière-plan","Ajouter du texte","Emoji","Forme","Annuler","Rétablir","Télécharger","Enregistrer","Nouveau sticker","Supprimer"],
+ar:["أنشئ مرة، خصّص بحرية، وصدّر في كل مكان.","إنشاء ملصق","المحرر","المكتبة","تصدير","رفع صورة","إزالة الخلفية","إضافة نص","إيموجي","شكل","تراجع","إعادة","تنزيل","حفظ","ملصق جديد","حذف"],
+pt:["Crie uma vez, personalize, exporte em qualquer lugar.","Criar figurinha","Editor","Biblioteca","Exportar","Enviar imagem","Remover fundo","Adicionar texto","Emoji","Forma","Desfazer","Refazer","Baixar","Salvar","Nova figurinha","Excluir"],
+de:["Einmal erstellen, frei anpassen, überall exportieren.","Sticker erstellen","Editor","Bibliothek","Export","Bild hochladen","Hintergrund entfernen","Text hinzufügen","Emoji","Form","Rückgängig","Wiederholen","Herunterladen","Speichern","Neuer Sticker","Löschen"],
+ja:["一度作って、自由に編集、どこへでもエクスポート。","ステッカーを作成","エディター","ライブラリ","エクスポート","画像をアップロード","背景を削除","テキスト追加","絵文字","図形","元に戻す","やり直す","ダウンロード","保存","新規ステッカー","削除"],
+ko:["한 번 만들고, 자유롭게 편집하고, 어디로든 내보내세요.","스티커 만들기","편집기","보관함","내보내기","이미지 업로드","배경 제거","텍스트 추가","이모지","도형","실행 취소","다시 실행","다운로드","저장","새 스티커","삭제"],
+zh:["一次创作,自由定制,随处导出。","创建贴纸","编辑器","素材库","导出","上传图片","去除背景","添加文字","表情符号","形状","撤销","重做","下载","保存","新贴纸","删除"]};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+function err(m){const e=$('#err');e.textContent=m;e.style.display=m?'block':'none';if(m)setTimeout(()=>e.style.display='none',6000)}
+function setLang(c){const t=L[c]||L.en;$$('[data-i]').forEach(e=>e.textContent=t[e.dataset.i]);document.documentElement.lang=c;document.documentElement.dir=c==='ar'?'rtl':'ltr';$('#lang').value=c;ls.set('sl_lang',c)}
+$('#lang').innerHTML=Object.keys(LN).map(k=>`<option value="${k}">${LN[k]}</option>`).join('');$('#lang').onchange=e=>setLang(e.target.value);
+$('#theme').onclick=()=>{const d=document.documentElement,cur=d.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');d.dataset.theme=cur==='dark'?'light':'dark';ls.set('sl_theme',d.dataset.theme)};
+{const t=ls.get('sl_theme');if(t)document.documentElement.dataset.theme=t}
+function show(v){$$('.view').forEach(x=>x.classList.toggle('act',x.id===v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='lib')drawLib();if(v==='ex')drawExport();if(v==='home')drawRecent();try{hh()}catch(e){}}
+$$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* ---------- state ---------- */
+const imgs={};let uid=1,P={stickers:[]},cur=0,sel=-1,hist=[],redo=[],brush=null,showOrig=false;
+const cv=$('#cv'),cx=cv.getContext('2d');
+const S=()=>P.stickers[cur],LY=()=>S().layers;
+function mkSticker(n){return{name:n||'Sticker '+(P.stickers.length+1),layers:[],border:false}}
+function newSticker(){P.stickers.push(mkSticker());cur=P.stickers.length-1;sel=-1;hist=[];redo=[];sync();draw()}
+function commit(){hist.push(JSON.stringify(S().layers));if(hist.length>60)hist.shift();redo=[];persist()}
+function undo(){if(!hist.length)return;redo.push(JSON.stringify(LY()));S().layers=JSON.parse(hist.pop());sel=-1;sync();draw();persist()}
+function redoF(){if(!redo.length)return;hist.push(JSON.stringify(LY()));S().layers=JSON.parse(redo.pop());sel=-1;sync();draw();persist()}
+$('#un').onclick=undo;$('#re').onclick=redoF;
+function canvasOf(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function clone(c){const n=canvasOf(c.width,c.height);n.getContext('2d').drawImage(c,0,0);return n}
+
+/* ---------- drawing ---------- */
+function shapePath(c,t,s){c.beginPath();if(t==='circle')c.arc(0,0,s/2,0,7);else if(t==='rect')c.roundRect(-s/2,-s/2,s,s,s*.15);else if(t==='star'){for(let i=0;i<10;i++){const r=i%2?s*.2:s/2,a=i*Math.PI/5-Math.PI/2;c[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}c.closePath()}else{c.moveTo(0,s*.4);c.bezierCurveTo(-s*.7,-s*.05,-s*.3,-s*.55,0,-s*.2);c.bezierCurveTo(s*.3,-s*.55,s*.7,-s*.05,0,s*.4)}}
+function drawLayer(c,l,k){c.save();const A=anim(l);c.translate((l.x+A.dx)*k,(l.y+A.dy)*k);c.rotate((l.r+A.r)*Math.PI/180);c.scale(l.s*A.s*k,l.s*A.s*k);c.globalAlpha=A.a;
+ if(l.t==='img'){const im=imgs[showOrig&&l.orig?l.orig:l.img];const f=300/Math.max(im.width,im.height);l.bw=im.width*f;l.bh=im.height*f;c.drawImage(im,-l.bw/2,-l.bh/2,l.bw,l.bh)}
+ else if(l.t==='text'){c.font=`800 ${l.fs}px ${l.ff}`;c.textAlign='center';c.textBaseline='middle';const w=c.measureText(l.tx).width;l.bw=w+l.ow*2;l.bh=l.fs*1.3;if(l.sh){c.shadowColor='#0008';c.shadowBlur=8;c.shadowOffsetY=4}if(l.ow){c.lineJoin='round';c.lineWidth=l.ow*2;c.strokeStyle=l.oc;c.strokeText(l.tx,0,0)}c.shadowColor='transparent';c.fillStyle=l.fc;c.fillText(l.tx,0,0)}
+ else if(l.t==='emoji'){c.font='120px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';l.bw=l.bh=140;c.fillText(l.e,0,6)}
+ else{l.bw=l.bh=160;c.fillStyle=l.fc;shapePath(c,l.sh2,160);c.fill()}
+ c.restore()}
+function render(c,size,sel2){c.clearRect(0,0,size,size);const k=size/512,st=S();
+ const lay=canvasOf(size,size),lc=lay.getContext('2d');st.layers.forEach(l=>drawLayer(lc,l,k));
+ if(st.border){const w=Math.max(2,Math.round(8*k));for(let i=0;i<24;i++){const a=i/24*6.2832,t=canvasOf(size,size),tc=t.getContext('2d');tc.drawImage(lay,Math.cos(a)*w,Math.sin(a)*w);tc.globalCompositeOperation='source-in';tc.fillStyle='#fff';tc.fillRect(0,0,size,size);c.drawImage(t,0,0)}}
+ c.drawImage(lay,0,0);
+ if(sel2&&sel>=0&&st.layers[sel]){const l=st.layers[sel];c.save();c.translate(l.x*k,l.y*k);c.rotate(l.r*Math.PI/180);c.strokeStyle='#2b6cff';c.setLineDash([8,6]);c.lineWidth=2;c.strokeRect(-l.bw*l.s*k/2,-l.bh*l.s*k/2,l.bw*l.s*k,l.bh*l.s*k);c.restore()}}
+let xt;function draw(){render(cx,512,true);clearTimeout(xt);xt=setTimeout(()=>{if($('#ex').classList.contains('act'))drawExport()},350)}
+
+/* ---------- pointer ---------- */
+function pt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*512/r.width,y:(e.clientY-r.top)*512/r.height}}
+function local(l,p){const a=-l.r*Math.PI/180,dx=p.x-l.x,dy=p.y-l.y;return{x:(dx*Math.cos(a)-dy*Math.sin(a))/l.s,y:(dx*Math.sin(a)+dy*Math.cos(a))/l.s}}
+function hit(p){const a=LY();for(let i=a.length-1;i>=0;i--){const q=local(a[i],p);if(Math.abs(q.x)<=a[i].bw/2&&Math.abs(q.y)<=a[i].bh/2)return i}return -1}
+let drag=null;
+function stamp(p){const l=LY()[sel],q=local(l,p),im=imgs[l.img],f=im.width/l.bw,c=im.getContext('2d'),x=q.x*f+im.width/2,y=q.y*f+im.height/2,r=+$('#bs').value*f/2;c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();if(brush==='erase')c.clearRect(x-r,y-r,2*r,2*r);else c.drawImage(imgs[l.orig],0,0);c.restore()}
+cv.onpointerdown=e=>{const p=pt(e);cv.setPointerCapture(e.pointerId);
+ if(brush==='wand'&&sel>=0&&LY()[sel].t==='img'){wand(p);return}
+ if(brush&&sel>=0&&LY()[sel].t==='img'){commit();const l=LY()[sel],n='i'+uid++;imgs[n]=clone(imgs[l.img]);l.img=n;drag={b:1};stamp(p);draw();return}
+ const i=hit(p);sel=i;if(i>=0){drag={dx:LY()[i].x-p.x,dy:LY()[i].y-p.y,c:0}}else drag=null;sync();draw()};
+cv.onpointermove=e=>{if(!drag)return;const p=pt(e);if(drag.b){stamp(p)}else{if(!drag.c){commit();drag.c=1}const l=LY()[sel];l.x=p.x+drag.dx;l.y=p.y+drag.dy}draw()};
+cv.onpointerup=()=>{if(drag)persist();drag=null};
+$('#zoom').oninput=e=>{cv.style.width=512*e.target.value/100+'px';cv.style.height=cv.style.width};cv.style.width='358px';cv.style.height='358px';
+
+/* ---------- panel ---------- */
+function sync(){const l=sel>=0?LY()[sel]:null;$('#pp').style.display=l?'block':'none';$('#nosel').style.display=l?'none':'block';$('#nm').value=S().name;$('#bd').checked=S().border;
+ if(!l){brush=null;return}
+ $('#sz').value=l.s*100;$('#rt').value=l.r;$('#tx').style.display=l.t==='text'?'block':'none';$('#sc').style.display=l.t==='shape'?'block':'none';$('#im').style.display=l.t==='img'?'block':'none';
+ if(l.t==='text'){$('#tt').value=l.tx;$('#ft').value=l.ff;$('#fc').value=l.fc;$('#oc').value=l.oc;$('#ow').value=l.ow;$('#sh').checked=l.sh}
+ if(l.t==='shape')$('#shc').value=l.fc;
+ $('#be').classList.toggle('on',brush==='erase');$('#br').classList.toggle('on',brush==='restore');$('#wd').classList.toggle('on',brush==='wand');$('#ls').classList.toggle('on',brush==='lasso')}
+function add(l){commit();Object.assign(l,{x:256,y:256,s:1,r:0,bw:100,bh:100});LY().push(l);sel=LY().length-1;sync();draw()}
+function edit(fn,c=1){if(sel<0)return;if(c)commit();fn(LY()[sel]);draw();persist()}
+let tmr;const once=(fn)=>e=>{if(!tmr){commit();tmr=setTimeout(()=>tmr=0,600)}fn(e)};
+$('#sz').oninput=once(e=>edit(l=>l.s=e.target.value/100,0));$('#rt').oninput=once(e=>edit(l=>l.r=+e.target.value,0));
+$('#tt').oninput=once(e=>edit(l=>l.tx=e.target.value||' ',0));$('#ft').onchange=e=>edit(l=>l.ff=e.target.value);
+$('#fc').oninput=once(e=>edit(l=>l.fc=e.target.value,0));$('#oc').oninput=once(e=>edit(l=>l.oc=e.target.value,0));$('#ow').oninput=once(e=>edit(l=>l.ow=+e.target.value,0));$('#sh').onchange=e=>edit(l=>l.sh=e.target.checked);
+$('#shc').oninput=once(e=>edit(l=>l.fc=e.target.value,0));
+$('#bd').onchange=e=>{commit();S().border=e.target.checked;draw()};
+$('#nm').oninput=e=>{S().name=e.target.value;persist()};
+$('#addt').onclick=()=>add({t:'text',tx:'Hello!',fs:90,ff:'sans-serif',fc:'#ffffff',oc:'#000000',ow:6,sh:true});
+$('#shp').onchange=e=>{if(e.target.value)add({t:'shape',sh2:e.target.value,fc:'#ff3d81'});e.target.value=''};
+$('#fw').onclick=()=>{if(sel<0||sel>=LY().length-1)return;commit();const a=LY();[a[sel],a[sel+1]]=[a[sel+1],a[sel]];sel++;draw()};
+$('#bk').onclick=()=>{if(sel<1)return;commit();const a=LY();[a[sel],a[sel-1]]=[a[sel-1],a[sel]];sel--;draw()};
+$('#dl').onclick=()=>{if(sel<0)return;commit();LY().splice(sel,1);sel=-1;sync();draw()};
+$('#ns').onclick=newSticker;$('#ds').onclick=()=>{P.stickers.splice(cur+1,0,JSON.parse(JSON.stringify(S())));cur++;S().name+=' copy';sel=-1;hist=[];redo=[];sync();draw();persist()};
+$('#xs').onclick=()=>{if(P.stickers.length<2){S().layers=[];sel=-1}else{P.stickers.splice(cur,1);cur=Math.max(0,cur-1)}hist=[];redo=[];sync();draw();persist()};
+$('#go').onclick=()=>{newSticker();show('ed')};
+
+/* ---------- images + background removal ---------- */
+$('#upl').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.type&&!f.type.startsWith('image/')){e.target.value='';return err('That file is not an image. Choose a PNG, JPG, WebP or GIF.')}
+ try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();const W=im.naturalWidth,H=im.naturalHeight,m=Math.min(1,1024/Math.max(W,H)),c=canvasOf(Math.max(1,Math.round(W*m)),Math.max(1,Math.round(H*m)));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const a='i'+uid++,o='i'+uid++;imgs[a]=c;imgs[o]=clone(c);add({t:'img',img:a,orig:o})}catch(x){err('Could not read this image. Try a PNG, JPG or WebP file.')}finally{e.target.value=''}};
+function removeBg(c,tol){const w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h),a=d.data,seen=new Uint8Array(w*h),st=[];
+ const ref=[];const pts=[[0,0],[w-1,0],[0,h-1],[w-1,h-1],[w>>1,0],[w>>1,h-1],[0,h>>1],[w-1,h>>1]];
+ pts.forEach(([px,py])=>{const i=(py*w+px)*4;if(a[i+3]>10)ref.push([a[i],a[i+1],a[i+2]])});
+ if(!ref.length)return false;
+ const near=i=>{if(a[i+3]<10)return true;for(const r of ref){const dr=a[i]-r[0],dg=a[i+1]-r[1],db=a[i+2]-r[2];if(Math.sqrt(dr*dr+dg*dg+db*db)<tol)return true}return false};
+ for(let i=0;i<w;i++){st.push(i,(h-1)*w+i)}for(let j=0;j<h;j++){st.push(j*w,j*w+w-1)}
+ while(st.length){const p=st.pop();if(seen[p])continue;seen[p]=1;if(!near(p*4))continue;a[p*4+3]=0;const px=p%w,py=(p/w)|0;if(px>0)st.push(p-1);if(px<w-1)st.push(p+1);if(py>0)st.push(p-w);if(py<h-1)st.push(p+w)}
+ for(let p=0;p<w*h;p++){if(a[p*4+3]===0)continue;const px=p%w,py=(p/w)|0;if((px>0&&a[(p-1)*4+3]===0)||(px<w-1&&a[(p+1)*4+3]===0)||(py>0&&a[(p-w)*4+3]===0)||(py<h-1&&a[(p+w)*4+3]===0))a[p*4+3]=140}
+ x.putImageData(d,0,0);return true}
+$('#rm').onclick=()=>{const l=LY()[sel];if(!l||l.t!=='img')return;commit();const n='i'+uid++;imgs[n]=clone(imgs[l.img]);if(!removeBg(imgs[n],+$('#tol').value)){err('The image corners are already transparent, so there is nothing to remove.');hist.pop();return}l.img=n;showOrig=false;draw();persist()};
+$('#orig').onclick=()=>{showOrig=!showOrig;draw()};
+['be','br'].forEach(id=>$('#'+id).onclick=()=>{const m=id==='be'?'erase':'restore';brush=brush===m?null:m;sync()});
+
+/* ---------- emoji ---------- */
+const R=(a,b)=>Array.from({length:b-a+1},(_,i)=>String.fromCodePoint(a+i));
+const FL='US GB IN BD ES FR SA BR DE JP KR CN CA MX IT RU AU TR ID PK NG EG AR ZA NL SE PT UA PL KE'.split(' ').map(c=>[...c].map(x=>String.fromCodePoint(127397+x.charCodeAt(0))).join(''));
+const EC={'😀':{n:'Smileys',e:[...R(0x1F600,0x1F64F),...R(0x1F910,0x1F92F)]},'👋':{n:'People',e:[...R(0x1F440,0x1F450),...R(0x1F466,0x1F478),...R(0x1F64B,0x1F64F),...R(0x1F9D1,0x1F9DD)],tone:1},'🐶':{n:'Animals',e:[...R(0x1F400,0x1F43E),...R(0x1F980,0x1F9AE)]},'🍔':{n:'Food',e:[...R(0x1F345,0x1F37F),...R(0x1F950,0x1F96B)]},'⚽':{n:'Activities',e:['⚽','⚾',...R(0x1F380,0x1F393),...R(0x1F3A0,0x1F3CA),...R(0x1F94A,0x1F94F)]},'🚗':{n:'Travel',e:[...R(0x1F680,0x1F6C5),...R(0x1F3E0,0x1F3F0),...R(0x1F30D,0x1F320)]},'💡':{n:'Objects',e:['💡',...R(0x1F4B0,0x1F4FC)]},'❤️':{n:'Symbols',e:['❤️','⭐','✨','⚡','🔥',...R(0x1F490,0x1F4A0),...R(0x1F51F,0x1F53D)]},'🏁':{n:'Flags',e:FL}};
+let ecat='😀';
+function drawEmo(){const g=$('#emg'),c=$('#ect');c.innerHTML='';['🕘',...Object.keys(EC)].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.className=k===ecat?'on':'';b.title=EC[k]?.n||'Recent';b.onclick=()=>{ecat=k;drawEmo()};c.append(b)});
+ const cat=EC[ecat],list=ecat==='🕘'?ls.get('sl_rec',[]):cat.e,tone=$('#tone').value;g.innerHTML='';
+ list.forEach(e=>{const b=document.createElement('button'),v=(cat&&cat.tone&&tone&&e.codePointAt(0)>0x1F44F&&!(e.codePointAt(0)>=0x1F9D1))?e+tone:(cat&&cat.tone&&tone&&e.codePointAt(0)<=0x1F450&&e.codePointAt(0)>=0x1F446?e+tone:e);b.textContent=v;b.onclick=()=>{add({t:'emoji',e:v});const r=[v,...ls.get('sl_rec',[]).filter(x=>x!==v)].slice(0,30);ls.set('sl_rec',r)};g.append(b)});if(!list.length)g.textContent='No recent emoji yet.'}
+$('#emb').onclick=()=>{$('#emo').classList.toggle('open');drawEmo()};$('#tone').onchange=drawEmo;
+
+/* ---------- storage ---------- */
+let pt2;function persist(){clearTimeout(pt2);pt2=setTimeout(()=>{const o={stickers:P.stickers.map(s=>{const ids=new Set();s.layers.forEach(l=>{if(l.img){ids.add(l.img);ids.add(l.orig)}});const im={};ids.forEach(i=>im[i]=imgs[i].toDataURL('image/png'));return{...s,im}}),cur};if(!ls.set('sl_proj',o))err('Browser storage is full, so this project could not be saved. Export your stickers or delete old ones.')},500)}
+async function load(){const o=ls.get('sl_proj');if(!o||!o.stickers.length){P.stickers=[mkSticker()];return}
+ for(const s of o.stickers){const map={};for(const[k,u]of Object.entries(s.im||{})){const im=new Image();im.src=u;await im.decode().catch(()=>0);const c=canvasOf(im.width||1,im.height||1);c.getContext('2d').drawImage(im,0,0);const n='i'+uid++;imgs[n]=c;map[k]=n}
+  s.layers.forEach(l=>{if(l.img){l.img=map[l.img];l.orig=map[l.orig]}});delete s.im;P.stickers.push(s)}cur=Math.min(o.cur||0,P.stickers.length-1)}
+function thumb(s,size){const o=cur;cur=P.stickers.indexOf(s);const c=canvasOf(size,size);render(c.getContext('2d'),size,false);cur=o;return c}
+function grid(el,click){el.innerHTML='';P.stickers.forEach((s,i)=>{const d=document.createElement('div');d.className='th';const w=document.createElement('div');w.className='cb';w.append(thumb(s,160));d.append(w,Object.assign(document.createElement('div'),{textContent:s.name}));d.onclick=()=>click(i);el.append(d)})}
+function open(i){cur=i;sel=-1;hist=[];redo=[];sync();draw();show('ed')}
+function drawLib(){grid($('#libg'),open)}
+function drawRecent(){const has=P.stickers.some(s=>s.layers.length);$('#rnone').style.display=has?'none':'block';grid($('#recent'),open)}
+
+/* ---------- export ---------- */
+const PF={wa:{n:'WhatsApp',w:512,f:'webp',max:100,note:'WhatsApp static stickers: 512×512 WebP, up to 100 KB, transparent. A pack needs 3–30 stickers plus a 96×96 PNG tray icon (up to 50 KB). A web page cannot push stickers into WhatsApp. Download the WebP files, then import them with a sticker-maker app on your phone that supports “Add to WhatsApp”.'},tg:{n:'Telegram',w:512,f:'png',max:512,note:'Telegram stickers: PNG or WebP, one side exactly 512 px, up to 512 KB. Send the files to the official @Stickers bot (/newpack) to build your pack.'},dc:{n:'Discord',w:320,f:'png',max:512,note:'Discord stickers: 320×320 PNG, up to 512 KB. Upload them in Server Settings → Stickers (needs the Manage Expressions permission).'},ig:{n:'Instagram',w:1080,f:'png',max:null,note:'Download the PNG, then add it from your photo library as a photo sticker when you create a Story. Instagram and Facebook have no web upload for stickers.'},sn:{n:'Snapchat',w:1080,f:'png',max:null,note:'Download the PNG to your phone, then use Snapchat’s Scissors or Sticker tools to add it from your camera roll.'},un:{n:'Universal',w:1024,f:'png',max:null,note:'Transparent PNG or WebP at the size you choose. Use 2048 or higher for print.'}};
+$('#pf').onchange=drawExport;['uw','uf'].forEach(i=>$('#'+i).onchange=drawExport);
+async function encode(st,p){const pf=PF[p],un=p==='un',w=un?Math.max(16,Math.min(4096,+$('#uw').value||1024)):pf.w,f=un?$('#uf').value:pf.f,c=canvasOf(w,w),o=cur;cur=st;render(c.getContext('2d'),w,false);cur=o;
+ const mime='image/'+f;let q=.92,b=await new Promise(r=>c.toBlob(r,mime,q));
+ if(f==='webp'&&pf.max)while(b.size>pf.max*1024&&q>.1){q-=.1;b=await new Promise(r=>c.toBlob(r,mime,q))}
+ const d=canvasOf(32,32).getContext('2d');d.drawImage(c,0,0,32,32);const a=d.getImageData(0,0,32,32).data;let tr=false;for(let i=3;i<a.length;i+=4)if(a[i]<250){tr=true;break}
+ return{c,b,w,f,tr,max:pf.max,mime:b.type}}
+async function drawExport(){const sel2=$('#exs');if(!sel2.options.length||sel2.options.length!==P.stickers.length){sel2.innerHTML=P.stickers.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('')}sel2.onchange=drawExport;
+ const p=$('#pf').value;$('#unr').style.display=p==='un'?'flex':'none';$('#wf').textContent=PF[p].note;
+ try{const r=await encode(+sel2.value,p);window._x=r;const v=$('#xp');v.width=v.height=200;v.getContext('2d').drawImage(r.c,0,0,200,200);
+  const okType=r.b.type==='image/'+r.f,kb=r.b.size/1024,fit=!r.max||kb<=r.max;
+  $('#i1').textContent=(okType?r.f.toUpperCase():'PNG (browser lacks '+r.f.toUpperCase()+' encoding)');$('#i2').textContent=r.w+'×'+r.w+' px';$('#i3').textContent=kb.toFixed(1)+' KB'+(r.max?' (limit '+r.max+' KB)':'');$('#i4').textContent=r.tr?'Yes, transparent areas present':'No transparent pixels, add transparency for a true sticker';
+  const good=okType&&fit&&r.tr;$('#i5').innerHTML=good?'<span class="ok">Meets '+PF[p].n+' requirements</span>':'<span class="bad">'+(!okType?'Format not supported in this browser. ':'')+(!fit?'File too large. Simplify the sticker. ':'')+(!r.tr?'No transparency.':'')+'</span>'}catch(x){err('Export failed. Try a smaller size or a different format.')}}
+function save(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const fn=(s,r)=>(s.name||'sticker').replace(/[^\w-]+/g,'_')+'.'+(r.b.type.split('/')[1]||'png');
+$('#dx').onclick=()=>{if(!window._x)return err('Nothing to export yet.');save(window._x.b,fn(P.stickers[+$('#exs').value],window._x))};
+$('#da').onclick=async()=>{const p=$('#pf').value;for(let i=0;i<P.stickers.length;i++){try{const r=await encode(i,p);save(r.b,(i+1)+'_'+fn(P.stickers[i],r));await new Promise(r=>setTimeout(r,350))}catch(e){err('Export failed for '+P.stickers[i].name)}}};
+
+/* ---------- better background removal ---------- */
+function cut(c,seeds,refs,tol,glob,keep){const w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h),a=d.data,seen=new Uint8Array(w*h),st=[];
+ const dist=(i,r)=>{const dr=a[i]-r[0],dg=a[i+1]-r[1],db=a[i+2]-r[2];return Math.sqrt(dr*dr+dg*dg+db*db)};
+ const near=i=>{if(a[i+3]<10)return true;for(const r of refs)if(dist(i,r)<tol)return true;return false};
+ if(glob){for(let p=0;p<w*h;p++)if(near(p*4))a[p*4+3]=0}
+ else{seeds.forEach(s=>st.push(s));while(st.length){const p=st.pop();if(seen[p])continue;seen[p]=1;if(!near(p*4))continue;a[p*4+3]=0;const px=p%w,py=(p/w)|0;if(px>0)st.push(p-1);if(px<w-1)st.push(p+1);if(py>0)st.push(p-w);if(py<h-1)st.push(p+w)}}
+ const E=[];for(let p=0;p<w*h;p++){if(a[p*4+3]===0)continue;const px=p%w,py=(p/w)|0;if((px>0&&a[(p-1)*4+3]===0)||(px<w-1&&a[(p+1)*4+3]===0)||(py>0&&a[(p-w)*4+3]===0)||(py<h-1&&a[(p+w)*4+3]===0))E.push(p)}
+ E.forEach(p=>{let m=1e9;for(const r of refs)m=Math.min(m,dist(p*4,r));a[p*4+3]=Math.min(a[p*4+3],Math.round(Math.max(0,Math.min(255,255*(m-tol)/(.5*tol)))))});
+ if(keep){const lab=new Int32Array(w*h);let best=0,bl=0,n=0;const nb=q=>{if(!lab[q]&&a[q*4+3]!==0){lab[q]=n;st.push(q)}};
+  for(let s=0;s<w*h;s++){if(lab[s]||a[s*4+3]===0)continue;n++;let cnt=0;st.length=0;st.push(s);lab[s]=n;while(st.length){const p=st.pop();cnt++;const px=p%w,py=(p/w)|0;if(px>0)nb(p-1);if(px<w-1)nb(p+1);if(py>0)nb(p-w);if(py<h-1)nb(p+w)}if(cnt>best){best=cnt;bl=n}}
+  for(let p=0;p<w*h;p++)if(lab[p]!==bl)a[p*4+3]=0}
+ x.putImageData(d,0,0)}
+function removeBg(c,tol){const w=c.width,h=c.height,a=c.getContext('2d').getImageData(0,0,w,h).data,B={},add=(px,py)=>{const i=(py*w+px)*4;if(a[i+3]<10)return;const k=(a[i]/24|0)*10000+(a[i+1]/24|0)*100+(a[i+2]/24|0),e=B[k]||(B[k]=[0,0,0,0]);e[0]++;e[1]+=a[i];e[2]+=a[i+1];e[3]+=a[i+2]};
+ for(let i=0;i<w;i++){add(i,0);add(i,h-1)}for(let j=0;j<h;j++){add(0,j);add(w-1,j)}
+ const Q=Object.values(B).sort((p,q)=>q[0]-p[0]);if(!Q.length)return false;const tot=Q.reduce((s,e)=>s+e[0],0),refs=Q.filter((e,i)=>i<6&&(i===0||e[0]>=tot*.04)).map(e=>[e[1]/e[0],e[2]/e[0],e[3]/e[0]]);
+ const seeds=[];for(let i=0;i<w;i++)seeds.push(i,(h-1)*w+i);for(let j=0;j<h;j++)seeds.push(j*w,j*w+w-1);
+ cut(c,seeds,refs,tol,$('#glob').checked,$('#keep').checked);return true}
+function wand(p){const l=LY()[sel],q=local(l,p),im=imgs[l.img],f=im.width/l.bw,x=Math.round(q.x*f+im.width/2),y=Math.round(q.y*f+im.height/2);
+ if(x<0||y<0||x>=im.width||y>=im.height)return err('Tap on the image itself.');
+ const d=im.getContext('2d').getImageData(x,y,1,1).data;if(d[3]<10)return err('That spot is already transparent.');
+ commit();const n='i'+uid++;imgs[n]=clone(im);cut(imgs[n],[y*im.width+x],[[d[0],d[1],d[2]]],+$('#tol').value,$('#glob').checked,false);l.img=n;showOrig=false;draw();persist()}
+$('#wd').onclick=()=>{brush=brush==='wand'?null:'wand';sync()};
+
+/* ---------- export: sticker sizes or normal image sizes ---------- */
+let _x;
+const SP={wa:['WhatsApp sticker',512,512,'webp',100,'WhatsApp static sticker: 512×512 WebP, up to 100 KB, transparent. A pack needs 3–30 stickers plus a 96×96 PNG tray icon (up to 50 KB). A web page cannot add stickers to WhatsApp directly. Download the WebP files, then import them with a sticker-maker app that supports “Add to WhatsApp”.'],
+tg:['Telegram sticker',512,512,'png',512,'Telegram static sticker: PNG or WebP, one side 512 px, up to 512 KB. Send the files to the official @Stickers bot (/newpack).'],
+dc:['Discord sticker',320,320,'png',512,'Discord sticker: 320×320 PNG, up to 512 KB. Upload it in Server Settings → Stickers (needs the Manage Expressions permission).'],
+ig:['Instagram / Facebook Story sticker',1080,1080,'png',0,'Download the transparent PNG, then add it from your photo library as a photo sticker when you make a Story.'],
+sn:['Snapchat sticker',1080,1080,'png',0,'Download the PNG to your phone, then add it from your camera roll with Snapchat’s Scissors tool.'],
+cs:['Custom sticker size',1024,1024,'png',0,'Pick any size and format. Static stickers only, animated GIF is not supported.']};
+const IP={fbp:['Facebook post',1200,630],fbc:['Facebook cover',820,312],igp:['Instagram post',1080,1080],igs:['Instagram story',1080,1920],ytt:['YouTube thumbnail',1280,720],ytl:['YouTube channel logo',800,800],yts:['YouTube Shorts thumbnail',1080,1920],cs:['Custom size',1080,1080]};
+function fillPf(){const s=$('#md').value==='s',o=s?SP:IP;$('#pf').innerHTML=Object.entries(o).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');if(!s)$('#uf').value='png';applyPreset()}
+function applyPreset(){const s=$('#md').value==='s',k=$('#pf').value,c=(s?SP:IP)[k];if(k==='cs')return;$('#uw').value=c[1];$('#uh').value=c[2];if(s)$('#uf').value=c[3]}
+async function encode(st){const s=$('#md').value==='s',k=$('#pf').value,pre=(s?SP:IP)[k],fix=s&&k!=='cs',cl=v=>Math.max(16,Math.min(2560,Math.round(+v)||1024));
+ const w=fix?pre[1]:cl($('#uw').value),h=fix?pre[2]:cl($('#uh').value),f=fix?pre[3]:$('#uf').value,max=fix?pre[4]:0,mime='image/'+f;
+ const S0=Math.min(w,h),t=canvasOf(S0,S0),o=cur;cur=st;render(t.getContext('2d'),S0,false);cur=o;
+ const c=canvasOf(w,h),x=c.getContext('2d');let bg=null;if(!s){const v=$('#ub').value;bg=v==='t'?null:v==='c'?$('#uc').value:v}if(f==='jpeg'&&!bg)bg='#ffffff';
+ if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}x.drawImage(t,(w-S0)>>1,(h-S0)>>1);
+ let q=.92,b=await new Promise(r=>c.toBlob(r,mime,q));if(f==='webp'&&max)while(b&&b.size>max*1024&&q>.1){q-=.1;b=await new Promise(r=>c.toBlob(r,mime,q))}
+ if(!b)throw new Error('encode');
+ const d=canvasOf(32,32).getContext('2d');d.drawImage(c,0,0,32,32);const a=d.getImageData(0,0,32,32).data;let tr=false;for(let i=3;i<a.length;i+=4)if(a[i]<250){tr=true;break}
+ return{c,b,w,h,f,tr,max,s,k}}
+async function drawExport(){const s=$('#md').value==='s',k=$('#pf').value;$('#unr').style.display=(!s||k==='cs')?'flex':'none';$('#ubs').style.display=s?'none':'inline';
+ $('#wf').textContent=s?SP[k][5]:'Saved as a normal picture, not a sticker. Your sticker is centred in the frame. Choose a background colour for thumbnails. JPG always has a solid background. Static images only, animated GIF is not supported.';
+ try{const r=await encode(cur);_x=r;const v=$('#xp');v.width=200;v.height=Math.max(1,Math.round(200*r.h/r.w));v.getContext('2d').drawImage(r.c,0,0,v.width,v.height);
+  const okT=r.b.type==='image/'+r.f,kb=r.b.size/1024,fit=!r.max||kb<=r.max;
+  $('#i1').textContent=okT?(r.f==='jpeg'?'JPG':r.f.toUpperCase()):'PNG (this browser cannot make '+r.f.toUpperCase()+')';$('#i2').textContent=r.w+'×'+r.h+' px';$('#i3').textContent=kb.toFixed(1)+' KB'+(r.max?' (limit '+r.max+' KB)':'');
+  $('#i4').textContent=r.tr?'Yes, transparent areas present':(r.s?'No transparent pixels. Stickers need a transparent background':'No (solid background)');
+  const good=okT&&fit&&(!r.s||r.tr);$('#i5').innerHTML=good?'<span class="ok">'+(r.s?'Meets the sticker requirements':'Ready to download')+'</span>':'<span class="bad">'+(!okT?'Format not supported in this browser. ':'')+(!fit?'File too large. Simplify the sticker. ':'')+(r.s&&!r.tr?'No transparency.':'')+'</span>'}catch(x){err('Export failed. Try a smaller size or a different format.')}}
+const nm=(s,r)=>(s.name||'sticker').replace(/[^a-zA-Z0-9_-]+/g,'_')+'_'+r.k+'_'+r.w+'x'+r.h+'.'+(r.b.type==='image/jpeg'?'jpg':r.b.type.split('/')[1]);
+$('#md').onchange=()=>{fillPf();drawExport()};$('#pf').onchange=()=>{applyPreset();drawExport()};['uw','uh','uf','ub'].forEach(i=>$('#'+i).onchange=drawExport);$('#uc').oninput=drawExport;
+$('#dx').onclick=async()=>{try{const r=await encode(cur);save(r.b,nm(S(),r))}catch(e){err('Export failed. Try a smaller size or a different format.')}};
+$('#da').onclick=async()=>{for(let i=0;i<P.stickers.length;i++){try{const r=await encode(i);save(r.b,(i+1)+'_'+nm(P.stickers[i],r));await new Promise(r=>setTimeout(r,350))}catch(e){err('Export failed for '+P.stickers[i].name)}}};
+$('#ex').classList.add('view');
+
+/* ---------- v3: pinch zoom, lasso, upload menu, export page ---------- */
+({en:'Experiment',bn:'এক্সপেরিমেন্ট',hi:'एक्सपेरिमेंट',es:'Experimento',fr:'Expérience',ar:'تجربة',pt:'Experimento',de:'Experiment',ja:'実験',ko:'실험',zh:'实验'});
+Object.entries({en:'Experiment',bn:'এক্সপেরিমেন্ট',hi:'एक्सपेरिमेंट',es:'Experimento',fr:'Expérience',ar:'تجربة',pt:'Experimento',de:'Experiment',ja:'実験',ko:'실험',zh:'实验'}).forEach(([k,v])=>L[k][2]=v);
+$('#gx').onclick=()=>show('ex');
+const ptr=new Map();let pz=0,ld=0,lp=[];const od=cv.onpointerdown,om=cv.onpointermove,ou=cv.onpointerup;
+function setZoom(z){z=Math.max(30,Math.min(300,z));$('#zoom').value=z;cv.style.width=cv.style.height=512*z/100+'px'}
+$('#zoom').max=300;
+const pd=()=>{const a=[...ptr.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+cv.onpointerdown=e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){drag=null;ld=0;pz={d:pd(),z:+$('#zoom').value};return}if(ptr.size>2)return;
+ if(brush==='lasso'&&sel>=0&&LY()[sel].t==='img'){cv.setPointerCapture(e.pointerId);ld=1;lp=[pt(e)];return}od(e)};
+cv.onpointermove=e=>{if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size>=2){if(pz&&pz.d>0)setZoom(pz.z*pd()/pz.d);return}
+ if(ld){lp.push(pt(e));draw();cx.save();cx.strokeStyle='#ff3d81';cx.lineWidth=3;cx.setLineDash([6,5]);cx.beginPath();lp.forEach((q,i)=>cx[i?'lineTo':'moveTo'](q.x,q.y));cx.stroke();cx.restore();return}om(e)};
+const pup=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pz=0;if(ld){ld=0;lassoCut();return}ou(e)};cv.onpointerup=pup;cv.onpointercancel=pup;
+function lassoCut(){if(lp.length<3)return draw();const l=LY()[sel],im=imgs[l.img],f=im.width/l.bw;commit();const n='i'+uid++;imgs[n]=clone(im);const c=imgs[n].getContext('2d');c.save();c.beginPath();lp.forEach((p,i)=>{const q=local(l,p);c[i?'lineTo':'moveTo'](q.x*f+im.width/2,q.y*f+im.height/2)});c.closePath();c.clip();c.clearRect(0,0,im.width,im.height);c.restore();l.img=n;showOrig=false;draw();persist()}
+$('#ls').onclick=()=>{brush=brush==='lasso'?null:'lasso';sync()};
+$('#upl').onclick=null;$('#upl').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='i')$('#file').click();if(v==='p')$('#pdf').click()};
+function loadPdfLib(){return window.pdfjsLib?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=()=>no();document.head.append(s)})}
+$('#pdf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await loadPdfLib();pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1024/Math.max(v0.width,v0.height)}),c=canvasOf(Math.round(vp.width),Math.round(vp.height)),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;const a='i'+uid++,b='i'+uid++;imgs[a]=c;imgs[b]=clone(c);add({t:'img',img:a,orig:b})}catch(x){err('Could not open this PDF. Only page 1 is imported, and the PDF reader needs an internet connection.')}finally{e.target.value=''}};
+
+const SZ={'Facebook':[['Post landscape',1200,630],['Post square',1080,1080],['Post portrait',1080,1350],['Story / Reel',1080,1920],['Cover photo',820,312],['Profile picture',720,720]],'Instagram':[['Post square',1080,1080],['Post portrait',1080,1350],['Post landscape',1080,566],['Story / Reel',1080,1920],['Profile picture',320,320]],'YouTube':[['Thumbnail',1280,720],['Shorts thumbnail',1080,1920],['Channel logo',800,800],['Channel banner',2560,1440]],'X / Twitter':[['Post',1600,900],['Header',1500,500]],'LinkedIn':[['Post',1200,627]],'Pinterest':[['Pin',1000,1500]],'TikTok':[['Video / cover',1080,1920]],'WhatsApp':[['Status',1080,1920]]};
+function fillPf(){const m=$('#md').value;$('#pf').innerHTML=Object.entries(SZ).map(([g,a])=>`<optgroup label='${g}'>${a.map((v,i)=>`<option value='${g}|${i}'>${v[0]} (${v[1]}×${v[2]})</option>`).join('')}</optgroup>`).join('')+'<option value="cs">Custom size</option>';
+ $('#uf').innerHTML=(m==='s'?[['webp','WebP'],['png','PNG']]:m==='g'?[['gif','GIF'],['png','PNG (still)'],['webp','WebP (still)']]:[['png','PNG'],['jpeg','JPG'],['webp','WebP'],['pdf','PDF'],['psd','PSD']]).map(([v,t])=>`<option value='${v}'>${t}</option>`).join('');
+ if(m==='s')$('#uw').value=$('#uh').value=512;if(m==='g')$('#uw').value=$('#uh').value=256;applyPreset()}
+function applyPreset(){if($('#md').value!=='i')return;const k=$('#pf').value;if(k==='cs')return;const[g,i]=k.split('|'),c=SZ[g][+i];$('#uw').value=c[1];$('#uh').value=c[2]}
+function mkPdf(jpg,w,h){const en=new TextEncoder(),parts=[],offs=[];let len=0;const add2=p=>{parts.push(p);len+=p.length},s=t=>add2(en.encode(t)),obj=(n,b)=>{offs[n]=len;s(n+' 0 obj\n'+b+'\nendobj\n')};
+ s('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</Im 4 0 R>>>>/Contents 5 0 R>>`);
+ offs[4]=len;s(`4 0 obj\n<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`);add2(jpg);s('\nendstream\nendobj\n');
+ const ct=`q ${w} 0 0 ${h} 0 0 cm /Im Do Q`;obj(5,`<</Length ${ct.length}>>\nstream\n${ct}\nendstream`);const xr=len;s('xref\n0 6\n0000000000 65535 f \n');for(let i=1;i<=5;i++)s(String(offs[i]).padStart(10,'0')+' 00000 n \n');s(`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+function mkPsd(c){const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,n=w*h,H=new DataView(new ArrayBuffer(26));[0x38,0x42,0x50,0x53].forEach((v,i)=>H.setUint8(i,v));H.setUint16(4,1);H.setUint16(12,4);H.setUint32(14,h);H.setUint32(18,w);H.setUint16(22,8);H.setUint16(24,3);
+ const body=new Uint8Array(14+n*4);for(let ch=0;ch<4;ch++)for(let i=0;i<n;i++)body[14+ch*n+i]=d[i*4+ch];return new Blob([H.buffer,body],{type:'image/vnd.adobe.photoshop'})}
+async function mk(c,f,q){const B=(m,q)=>new Promise(r=>c.toBlob(r,m,q));if(f==='pdf'){const j=await B('image/jpeg',q);return mkPdf(new Uint8Array(await j.arrayBuffer()),c.width,c.height)}if(f==='psd')return mkPsd(c);return B('image/'+f,q)}
+async function fit(c,f,tg,noScale){const lossy=f!=='png'&&f!=='psd';let q=.92,b=await mk(c,f,q);if(!tg||b.size<=tg)return{b,c};
+ if(lossy){let lo=.05,hi=.92;for(let i=0;i<7;i++){q=(lo+hi)/2;b=await mk(c,f,q);if(b.size>tg)hi=q;else lo=q}q=lo;b=await mk(c,f,q)}
+ for(let n=0;n<10&&b.size>tg&&!noScale;n++){const k=Math.max(.5,Math.sqrt(tg/b.size))*.95,d=canvasOf(Math.max(16,Math.round(c.width*k)),Math.max(16,Math.round(c.height*k)));d.getContext('2d').drawImage(c,0,0,d.width,d.height);c=d;b=await mk(c,f,q)}return{b,c}}
+function lzw(idx){const clear=256,eoi=257,out=[];let size=9,next=258,dict=new Map(),cr=0,bits=0;const put=c=>{cr|=c<<bits;bits+=size;while(bits>=8){out.push(cr&255);cr>>=8;bits-=8}};
+ put(clear);let pre=idx[0];for(let i=1;i<idx.length;i++){const k=idx[i],key=pre*256+k,v=dict.get(key);if(v!==undefined){pre=v;continue}put(pre);if(next>=(1<<size)&&size<12)size++;if(next<4096)dict.set(key,next++);else{put(clear);dict.clear();size=9;next=258}pre=k}
+ put(pre);put(eoi);if(bits)out.push(cr&255);return Uint8Array.from(out)}
+function encodeGif(fr,S){const hist=new Map();fr.forEach(d=>{for(let i=0;i<d.length;i+=16){if(d[i+3]<128)continue;const k=(d[i]>>3)<<10|(d[i+1]>>3)<<5|d[i+2]>>3;hist.set(k,(hist.get(k)||0)+1)}});
+ const top=[...hist.entries()].sort((a,b)=>b[1]-a[1]).slice(0,255).map(e=>e[0]),pal=new Uint8Array(768);top.forEach((k,i)=>{pal[(i+1)*3]=(k>>10&31)*8+4;pal[(i+1)*3+1]=(k>>5&31)*8+4;pal[(i+1)*3+2]=(k&31)*8+4});
+ const cache=new Map(),near=(r,g,b)=>{const k=(r>>3)<<10|(g>>3)<<5|b>>3;let v=cache.get(k);if(v===undefined){let bd=1e9;v=1;for(let i=0;i<top.length;i++){const dr=pal[(i+1)*3]-r,dg=pal[(i+1)*3+1]-g,db=pal[(i+1)*3+2]-b,q=dr*dr+dg*dg+db*db;if(q<bd){bd=q;v=i+1}}cache.set(k,v)}return v};
+ const o=[],w2=v=>o.push(v&255,v>>8&255);[...'GIF89a'].forEach(ch=>o.push(ch.charCodeAt(0)));w2(S);w2(S);o.push(0xF7,0,0);for(const v of pal)o.push(v);
+ if(fr.length>1)o.push(0x21,0xFF,11,...[...'NETSCAPE2.0'].map(c=>c.charCodeAt(0)),3,1,0,0,0);
+ fr.forEach(d=>{o.push(0x21,0xF9,4,9);w2(fr.length>1?6:0);o.push(0,0,0x2C);w2(0);w2(0);w2(S);w2(S);o.push(0,8);const idx=new Uint8Array(S*S);for(let p=0;p<S*S;p++){const i=p*4;idx[p]=d[i+3]<128?0:near(d[i],d[i+1],d[i+2])}
+  const by=lzw(idx);for(let i=0;i<by.length;i+=255){const ch=by.subarray(i,i+255);o.push(ch.length);for(const v of ch)o.push(v)}o.push(0)});o.push(0x3B);return new Blob([new Uint8Array(o)],{type:'image/gif'})}
+async function gifBlob(st,S,an){const N=an==='none'?1:16,t0=canvasOf(S,S),o=cur;cur=st;render(t0.getContext('2d'),S,false);cur=o;const fr=[],cc=canvasOf(S,S),x=cc.getContext('2d');
+ for(let i=0;i<N;i++){const a=i/N*6.2832;let sc=an==='spin'?.8:1,dy=0,rot=0;if(an==='bounce')dy=-Math.abs(Math.sin(a/2))*S*.12+S*.06;else if(an==='spin')rot=a;else if(an==='pulse')sc=1+Math.sin(a)*.1;else if(an==='shake')rot=Math.sin(a)*.14;
+  x.clearRect(0,0,S,S);x.save();x.translate(S/2,S/2+dy);x.rotate(rot);x.scale(sc,sc);x.drawImage(t0,-S/2,-S/2);x.restore();fr.push(x.getImageData(0,0,S,S).data.slice())}
+ return{blob:encodeGif(fr,S),first:t0}}
+async function encode(st){const m=$('#md').value,cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v)||a)),f=$('#uf').value,w=m==='s'?512:cl($('#uw').value,m==='g'?64:16,m==='g'?512:2560),h=m==='i'?cl($('#uh').value,16,2560):w;
+ const tg=+$('#ts').value>0?+$('#ts').value*(+$('#tu').value):(m==='s'&&f==='webp'?102400:0);
+ if(m==='g'&&f==='gif'){const an=$('#an').value;let S=w,g=await gifBlob(st,S,an);for(let n=0;n<6&&tg&&g.blob.size>tg&&S>48;n++){S=Math.max(48,Math.round(S*Math.sqrt(tg/g.blob.size)*.95));g=await gifBlob(st,S,an)}return{c:g.first,b:g.blob,w:S,h:S,f,m,tr:true,okT:true,tg}}
+ const S0=Math.min(w,h),t=canvasOf(S0,S0),o=cur;cur=st;render(t.getContext('2d'),S0,false);cur=o;
+ const c=canvasOf(w,h),x=c.getContext('2d');let bg=null;if(m==='i'){const v=$('#ub').value;bg=v==='t'?null:v==='c'?$('#uc').value:v}if((f==='jpeg'||f==='pdf')&&!bg)bg='#ffffff';
+ if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}x.drawImage(t,(w-S0)>>1,(h-S0)>>1);
+ const r=await fit(c,f,tg,m==='s');if(!r.b)throw new Error('encode');
+ const d=canvasOf(32,32).getContext('2d');d.drawImage(r.c,0,0,32,32);const a=d.getImageData(0,0,32,32).data;let tr=false;for(let i=3;i<a.length;i+=4)if(a[i]<250){tr=true;break}
+ return{c:r.c,b:r.b,w:r.c.width,h:r.c.height,f,m,tr,tg,okT:!['png','webp','jpeg'].includes(f)||r.b.type==='image/'+f}}
+const fmt=b=>{const k=b/1024;return k>=1048576?(k/1048576).toFixed(2)+' GB':k>=1024?(k/1024).toFixed(2)+' MB':k.toFixed(1)+' KB'};
+async function drawExport(){const m=$('#md').value;$('#unr').style.display='flex';$('#uw').disabled=m==='s';$('#uh').disabled=m!=='i';$('#uf').style.display='';$('#an').style.display=m==='g'&&$('#uf').value==='gif'?'':'none';$('#pf').style.display=m==='i'?'':'none';$('#ubs').style.display=m==='i'?'':'none';
+ $('#wf').textContent={s:'One standard sticker: 512×512, transparent, static. For WhatsApp, download the WebP (up to 100 KB) and import it with a sticker-maker app that supports “Add to WhatsApp”. For Telegram, send the file to the official @Stickers bot. A web page cannot add stickers to either app directly.',i:'A normal picture, not a sticker. Your sticker is centred in the frame. JPG and PDF always get a solid background (white if you pick Transparent). PSD is one flat layer with an alpha channel, not separate editable layers.',g:'Animated GIF made from your sticker. GIF only has on/off transparency, so edges look rougher than PNG or WebP.'}[m];
+ try{const r=await encode(cur);_x=r;const v=$('#xp');v.width=200;v.height=Math.max(1,Math.round(200*r.h/r.w));v.getContext('2d').drawImage(r.c,0,0,v.width,v.height);const kb=r.b.size/1024;
+  $('#i1').textContent=r.f.toUpperCase().replace('JPEG','JPG')+(r.okT?'':' (browser fell back to PNG)');$('#i2').textContent=r.w+'×'+r.h+' px';$('#i3').textContent=fmt(r.b.size)+(r.tg?' (limit '+fmt(r.tg)+')':'');$('#i4').textContent=r.tr?'Yes, transparent areas present':'No (solid background)';
+  const yes='<span class=ok>ready</span>',no='<span class=bad>not ready</span>';let st;
+  if(m==='s'){const wa=r.f==='webp'&&kb<=100&&r.tr&&r.okT,tl=kb<=512&&r.tr&&r.okT;st='WhatsApp: '+(wa?yes:no+' (needs WebP, up to 100 KB, transparent)')+'<br>Telegram: '+(tl?yes:no+' (needs up to 512 KB, transparent)')}
+  else if(r.tg&&r.b.size>r.tg)st='<span class=bad>Cannot reach this limit without losing quality. Raise the limit, or tick Allow quality loss.</span>';else if(!r.okT)st='<span class=bad>This browser cannot make '+r.f+'.</span>';else st='<span class=ok>Ready to download</span>';$('#i5').innerHTML=st}catch(x){err('Export failed. Try a smaller size or a different format.')}}
+const fname=(s,r)=>(s.name||'sticker').replace(/[^a-zA-Z0-9_-]+/g,'_')+'_'+(r.m==='s'?'sticker':r.m==='g'?'gif':r.w+'x'+r.h)+'.'+({jpeg:'jpg',psd:'psd',pdf:'pdf',gif:'gif',png:'png',webp:'webp'}[r.f]);
+$('#md').onchange=()=>{fillPf();drawExport()};$('#pf').onchange=()=>{applyPreset();drawExport()};['uw','uh','uf','ub','ts','tu','an'].forEach(i=>$('#'+i).onchange=drawExport);$('#uc').oninput=drawExport;
+$('#dx').onclick=async()=>{try{const r=await encode(cur);save(r.b,fname(S(),r))}catch(e){err('Export failed. Try a smaller size or a different format.')}};
+$('#da').onclick=async()=>{for(let i=0;i<P.stickers.length;i++){try{const r=await encode(i);save(r.b,(i+1)+'_'+fname(P.stickers[i],r));await new Promise(r=>setTimeout(r,350))}catch(e){err('Export failed for '+P.stickers[i].name)}}};
+fillPf();
+
+/* ---------- v4: tool tabs, sticky preview, size fitting ---------- */
+const TB={add:[$('#nm').closest('.card')],layer:[$('#props')],st:[$('#gx').closest('.card'),$('#bd').closest('.card')]};
+function tab(n){Object.entries(TB).forEach(([k,a])=>a.forEach(e=>e.style.display=k===n?'':'none'));$$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===n))}
+$$('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.t));tab('add');$('#gx2').onclick=()=>show('ex');
+const od2=cv.onpointerdown;cv.onpointerdown=e=>{od2(e);if(sel>=0&&ptr.size===1&&!brush)tab('layer')};
+const hh=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');hh();addEventListener('resize',hh);
+async function fit(c0,f,tg,noScale,alo){const lossy=f!=='png'&&f!=='psd',al=alo!==undefined?alo:$('#al').checked,Q=al?.05:.85,at=s=>{const d=canvasOf(Math.max(16,Math.round(c0.width*s)),Math.max(16,Math.round(c0.height*s))),g=d.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c0,0,0,d.width,d.height);return d};
+ let c=c0,q=.92,b=await mk(c,f,q);if(!tg)return{b,c};
+ if(b.size<tg*.97&&!noScale){q=1;let s=1;b=await mk(c,f,q);const cap=6000/Math.max(c0.width,c0.height);for(let n=0;n<6;n++){const k=Math.sqrt(tg/b.size);if(Math.abs(1-k)<.03)break;s=Math.min(cap,s*k);c=at(s);b=await mk(c,f,q);if(s>=cap)break}return{b,c}}
+ if(b.size>tg){if(lossy){let lo=Q,hi=.92;for(let i=0;i<7;i++){const m=(lo+hi)/2,t=await mk(c,f,m);if(t.size>tg)hi=m;else lo=m}q=lo;b=await mk(c,f,q)}
+  if(al&&!noScale){let s=1;for(let n=0;n<10&&b.size>tg;n++){s*=Math.max(.5,Math.sqrt(tg/b.size))*.95;c=at(s);b=await mk(c,f,q)}}}
+ return{b,c}}
+
+/* ---------- v5: pan, layer animation, compressor ---------- */
+const stg=document.querySelector('.stage');let pan=null,pm=null;
+const od3=cv.onpointerdown,om3=cv.onpointermove,ou3=cv.onpointerup;
+cv.onpointerdown=e=>{od3(e);if(ptr.size===1&&!drag&&!brush&&!ld)pan={x:e.clientX,y:e.clientY,l:stg.scrollLeft,t:stg.scrollTop}};
+cv.onpointermove=e=>{om3(e);if(ptr.size>=2){const a=[...ptr.values()],mx=(a[0].x+a[1].x)/2,my=(a[0].y+a[1].y)/2;if(pm){stg.scrollLeft-=mx-pm.x;stg.scrollTop-=my-pm.y}pm={x:mx,y:my};pan=null}else if(pan){stg.scrollLeft=pan.l-(e.clientX-pan.x);stg.scrollTop=pan.t-(e.clientY-pan.y)}};
+const pup2=e=>{pan=null;pm=null;ou3(e)};cv.onpointerup=pup2;cv.onpointercancel=pup2;
+
+let PH=null,playing=0;
+function anim(l){const z={dx:0,dy:0,r:0,s:1,a:1};if(PH===null||!l.an||l.an==='none')return z;const a=PH*6.2832*(l.sp||1),t=l.an;if(t==='bounce')z.dy=-Math.abs(Math.sin(a/2))*70+35;else if(t==='spin')z.r=a*57.2958;else if(t==='pulse')z.s=1+.15*Math.sin(a);else if(t==='shake'){z.dx=12*Math.sin(a*2);z.r=6*Math.sin(a*2)}else if(t==='fade')z.a=.55+.45*Math.cos(a);else if(t==='slide')z.dx=80*Math.sin(a);else if(t==='float')z.dy=18*Math.sin(a);return z}
+function loop(ts){if(!playing)return;if(!$('#ed').classList.contains('act')){playing=0;PH=null;$('#play').textContent='▶ Play';return}PH=(ts/1200)%1;draw();requestAnimationFrame(loop)}
+function togglePlay(){playing=playing?0:1;$('#play').textContent=playing?'⏸ Stop':'▶ Play';if(playing)requestAnimationFrame(loop);else{PH=null;draw()}}
+TB.an=[$('#anp')];$$('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.t));tab('add');
+$('#play').onclick=togglePlay;
+$('#lan').onchange=e=>{if(sel<0){e.target.value='none';return err('Tap a layer on the canvas first.')}commit();LY()[sel].an=e.target.value;persist();if(e.target.value!=='none'&&!playing)togglePlay()};
+$('#lsp').onchange=e=>{if(sel<0)return;commit();LY()[sel].sp=+e.target.value;persist()};
+$('#ang').onclick=()=>{$('#md').value='g';fillPf();show('ex')};
+const sync1=sync;sync=function(){sync1();const l=sel>=0?LY()[sel]:null;$('#lan').value=l&&l.an||'none';$('#lsp').value=l&&l.sp||1};
+async function gifBlob(st,S,an){const N=an==='none'?1:20,t0=canvasOf(S,S),o=cur;cur=st;PH=an==='editor'?0:null;render(t0.getContext('2d'),S,false);PH=null;cur=o;const fr=[],cc=canvasOf(S,S),x=cc.getContext('2d');
+ for(let i=0;i<N;i++){if(an==='editor'){x.clearRect(0,0,S,S);cur=st;PH=i/N;render(x,S,false);PH=null;cur=o;fr.push(x.getImageData(0,0,S,S).data.slice());continue}
+  const a=i/N*6.2832;let sc=an==='spin'?.8:1,dy=0,rot=0;if(an==='bounce')dy=-Math.abs(Math.sin(a/2))*S*.12+S*.06;else if(an==='spin')rot=a;else if(an==='pulse')sc=1+Math.sin(a)*.1;else if(an==='shake')rot=Math.sin(a)*.14;
+  x.clearRect(0,0,S,S);x.save();x.translate(S/2,S/2+dy);x.rotate(rot);x.scale(sc,sc);x.drawImage(t0,-S/2,-S/2);x.restore();fr.push(x.getImageData(0,0,S,S).data.slice())}
+ return{blob:encodeGif(fr,S),first:t0}}
+
+let cpf=null,cpb=null,cpc=null;
+const WK='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+function mkPdfN(pg){const en=new TextEncoder(),parts=[],offs=[],n=pg.length;let len=0;const add2=p=>{parts.push(p);len+=p.length},s=t=>add2(en.encode(t));
+ s('%PDF-1.4\n');offs[1]=len;s('1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n');offs[2]=len;s(`2 0 obj\n<</Type/Pages/Kids[${pg.map((_,i)=>(3+i*3)+' 0 R').join(' ')}]/Count ${n}>>\nendobj\n`);
+ pg.forEach((p,i)=>{const a=3+i*3,b=a+1,c=a+2,ct=`q ${p.w} 0 0 ${p.h} 0 0 cm /Im Do Q`;offs[a]=len;s(`${a} 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${p.w} ${p.h}]/Resources<</XObject<</Im ${b} 0 R>>>>/Contents ${c} 0 R>>\nendobj\n`);
+  offs[b]=len;s(`${b} 0 obj\n<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.j.length}>>\nstream\n`);add2(p.j);s('\nendstream\nendobj\n');offs[c]=len;s(`${c} 0 obj\n<</Length ${ct.length}>>\nstream\n${ct}\nendstream\nendobj\n`)});
+ const xr=len,tot=3+n*3;s(`xref\n0 ${tot}\n0000000000 65535 f \n`);for(let i=1;i<tot;i++)s(String(offs[i]).padStart(10,'0')+' 00000 n \n');s(`trailer\n<</Size ${tot}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+async function pdfOpen(f){await loadPdfLib();pdfjsLib.GlobalWorkerOptions.workerSrc=WK;return pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise}
+async function pdfPage(doc,i,max){const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,max/Math.max(v0.width,v0.height))}),c=canvasOf(Math.round(vp.width),Math.round(vp.height)),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;return c}
+async function encPages(cs,q,s){const pg=[];for(const c of cs){let d=c;if(s!==1){d=canvasOf(Math.max(16,Math.round(c.width*s)),Math.max(16,Math.round(c.height*s)));d.getContext('2d').drawImage(c,0,0,d.width,d.height)}const j=await new Promise(r=>d.toBlob(r,'image/jpeg',q));pg.push({j:new Uint8Array(await j.arrayBuffer()),w:d.width,h:d.height})}return mkPdfN(pg)}
+function cpShow(c){const v=$('#cpv');v.width=200;v.height=Math.max(1,Math.round(200*c.height/c.width));v.getContext('2d').drawImage(c,0,0,v.width,v.height)}
+$('#gc').onclick=()=>show('cp');
+$('#cf').onchange=async e=>{const f=e.target.files[0];if(!f)return;cpf=f;cpb=null;cpc=null;$('#cdl').disabled=true;const isI=f.type.startsWith('image/'),isP=f.type==='application/pdf'||/[.]pdf$/i.test(f.name);
+ $('#c1').textContent=f.name;$('#c2').textContent=f.type||'unknown';$('#c3').textContent=fmt(f.size);$('#c4').textContent='-';$('#c5').textContent='-';$('#cpv').getContext('2d').clearRect(0,0,999,999);
+ $('#cfm').innerHTML=isI?[['jpeg','JPG'],['png','PNG'],['webp','WebP'],['pdf','PDF']].map(([v,t])=>`<option value='${v}'>${t}</option>`).join(''):isP?'<option value=pdf>PDF</option>':'<option value=gz>GZ (gzip)</option>';
+ try{if(isI){const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();cpc=canvasOf(im.naturalWidth,im.naturalHeight);cpc.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);cpShow(cpc);$('#c4').textContent=cpc.width+'×'+cpc.height+' px'}
+  else if(isP){const doc=await pdfOpen(f);cpShow(await pdfPage(doc,1,400));$('#c4').textContent=doc.numPages+' page(s)'}}catch(x){err('Could not read this file for preview. You can still try Compress.')}};
+$('#cgo').onclick=async()=>{if(!cpf)return err('Choose a file first.');const bt=$('#cgo');bt.disabled=true;bt.textContent='Working...';
+ try{const f=cpf,fm=$('#cfm').value,al=$('#cal').checked,tg=+$('#cts').value>0?+$('#cts').value*(+$('#ctu').value):f.size*.5;let b,info='';
+  if(fm==='gz'){b=await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob()}
+  else if(f.type.startsWith('image/')){const c=canvasOf(cpc.width,cpc.height),x=c.getContext('2d');if(fm==='jpeg'||fm==='pdf'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(cpc,0,0);b=await mk(c,fm,.92);let cc=c;if(b.size>tg){const r=await fit(c,fm,tg,false,al);b=r.b;cc=r.c}info=cc.width+'×'+cc.height+' px'}
+  else{const doc=await pdfOpen(f),cs=[];for(let i=1;i<=Math.min(doc.numPages,60);i++)cs.push(await pdfPage(doc,i,1600));let q=.85,s=1;b=await encPages(cs,q,s);
+   if(b.size>tg){let lo=al?.1:.6,hi=.85;for(let i=0;i<6;i++){q=(lo+hi)/2;const t=await encPages(cs,q,1);if(t.size>tg)hi=q;else lo=q}q=lo;b=await encPages(cs,q,1);if(al)for(let n=0;n<6&&b.size>tg;n++){s*=Math.max(.5,Math.sqrt(tg/b.size))*.95;b=await encPages(cs,q,s)}}info=cs.length+' page(s)'+(doc.numPages>60?' (first 60 only)':'')}
+  cpb=b;const pc=Math.round((1-b.size/f.size)*100);$('#c5').textContent=fmt(b.size)+(pc>=0?' ('+pc+'% smaller)':' ('+(-pc)+'% larger, try another output)');if(info)$('#c4').textContent=info;$('#cdl').disabled=false}
+ catch(x){err('Compression failed. This file type or your browser may not be supported.')}finally{bt.disabled=false;bt.textContent='Compress'}};
+$('#cdl').onclick=()=>{if(!cpb)return;const base=cpf.name.replace(/[.][^.]*$/,''),fm=$('#cfm').value;save(cpb,base+'_compressed.'+({jpeg:'jpg',gz:'gz'}[fm]||fm))};
+
+/* ---------- v6: Photo Studio, compressor preview, cleanup ---------- */
+$('#gx').closest('.card').remove();
+let phSrc=null,phP=null,phF={x:.5,y:.5},phRaf=0;const phv=$('#pv'),V=id=>+$('#'+id).value;
+const LK={none:{b:0,c:1,s:1,wr:0,wb:0,tl:0,f:0},cin:{b:-4,c:1.15,s:.92,wr:0,wb:0,tl:.35,f:0},warm:{b:0,c:1.05,s:1.05,wr:14,wb:-12,tl:0,f:0},cool:{b:0,c:1.05,s:1,wr:-12,wb:14,tl:0,f:0},noir:{b:0,c:1.25,s:0,wr:0,wb:0,tl:0,f:0},vint:{b:0,c:.9,s:.75,wr:10,wb:0,tl:0,f:16}};
+function blurC(c,rad){const f=Math.max(1,rad),w=Math.max(8,Math.round(c.width/f)),h=Math.max(8,Math.round(c.height/f)),t=canvasOf(w,h),g=t.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,w,h);const o=canvasOf(c.width,c.height),og=o.getContext('2d');og.imageSmoothingQuality='high';og.drawImage(t,0,0,c.width,c.height);return o}
+function phMake(src){const ar=$('#par').value,z=V('pz')/100;let sw=src.width,sh=src.height;if(ar!=='o'){const[a,b]=ar.split(':').map(Number),t=a/b;if(sw/sh>t)sw=sh*t;else sh=sw/t}sw/=z;sh/=z;const sx=(src.width-sw)*V('px')/100,sy=(src.height-sh)*V('py')/100;
+ const W=Math.round(sw),H=Math.round(sh),out=canvasOf(W,H),g=out.getContext('2d');g.drawImage(src,sx,sy,sw,sh,0,0,W,H);
+ const bl=V('pbl');if(bl>0){const bc=blurC(out,1+bl/100*W*.015),m=canvasOf(W,H),mg=m.getContext('2d'),R=V('pfs')/100*W*.5;mg.drawImage(out,0,0);mg.globalCompositeOperation='destination-in';mg.save();mg.translate(phF.x*W,phF.y*H);mg.scale(1,1.3);const gr2=mg.createRadialGradient(0,0,0,0,0,R);gr2.addColorStop(0,'#000');gr2.addColorStop(.6,'#000');gr2.addColorStop(1,'rgba(0,0,0,0)');mg.fillStyle=gr2;mg.fillRect(-W*3,-H*3,W*6,H*6);mg.restore();g.clearRect(0,0,W,H);g.drawImage(bc,0,0);g.drawImage(m,0,0)}
+ const lk=LK[$('#plk').value]||LK.none,B=lk.b+V('pbr'),C=lk.c*(1+V('pct')/100),Sa=lk.s*(1+V('psa')/100),vg=V('pvg')/100,gn=V('pgr')/100;
+ if(B||C!==1||Sa!==1||lk.wr||lk.wb||lk.tl||lk.f||vg||gn){const d=g.getImageData(0,0,W,H),a=d.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;let r=a[i]+B,gg=a[i+1]+B,b=a[i+2]+B;r=(r-128)*C+128;gg=(gg-128)*C+128;b=(b-128)*C+128;const l=.299*r+.587*gg+.114*b;r=l+(r-l)*Sa;gg=l+(gg-l)*Sa;b=l+(b-l)*Sa;const t=(l-128)/128*lk.tl*60;r+=lk.wr+t+lk.f;gg+=lk.f;b+=lk.wb-t+lk.f;
+  if(vg){const dx=(x/W-.5)*2,dy=(y/H-.5)*2,k=1-vg*Math.min(1,(dx*dx+dy*dy)/2);r*=k;gg*=k;b*=k}if(gn){const n=(Math.random()-.5)*gn*70;r+=n;gg+=n;b+=n}a[i]=r;a[i+1]=gg;a[i+2]=b}g.putImageData(d,0,0)}
+ if($('#plb').checked){const bh=Math.max(0,(H-W/2.39)/2);g.fillStyle='#000';g.fillRect(0,0,W,bh);g.fillRect(0,H-bh,W,bh)}return out}
+function phRender(){if(!phP)return;const o=phMake(phP);phv.width=o.width;phv.height=o.height;const g=phv.getContext('2d');g.drawImage(o,0,0);if(V('pbl')>0){const R=V('pfs')/100*o.width*.5;g.save();g.strokeStyle='#fff';g.setLineDash([8,6]);g.lineWidth=2;g.beginPath();g.ellipse(phF.x*o.width,phF.y*o.height,R,R*1.3,0,0,7);g.stroke();g.restore()}}
+function phDraw(){cancelAnimationFrame(phRaf);phRaf=requestAnimationFrame(phRender)}
+function phSet(c){phSrc=c;const m=Math.min(1,1000/Math.max(c.width,c.height));phP=canvasOf(Math.round(c.width*m),Math.round(c.height*m));phP.getContext('2d').drawImage(c,0,0,phP.width,phP.height)}
+$('#gp').onclick=()=>show('ph');
+$('#pf0').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();const m=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=canvasOf(Math.round(im.naturalWidth*m),Math.round(im.naturalHeight*m));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);phF={x:.5,y:.5};phSet(c);phDraw()}catch(x){err('Could not read this image.')}e.target.value=''};
+$$('#ph input[type=range],#ph select,#ph input[type=checkbox]').forEach(e=>e.addEventListener('input',phDraw));
+$('#prot').onclick=()=>{if(!phSrc)return;const r=c=>{const d=canvasOf(c.height,c.width),g=d.getContext('2d');g.translate(d.width,0);g.rotate(Math.PI/2);g.drawImage(c,0,0);return d};phSet(r(phSrc));phDraw()};
+$('#pre').onclick=()=>{$$('#ph input[type=range]').forEach(e=>e.value=e.defaultValue);$('#plk').value='none';$('#par').value='o';$('#plb').checked=false;phF={x:.5,y:.5};phDraw()};
+const phSetF=e=>{const r=phv.getBoundingClientRect();phF={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};phDraw()};
+phv.onpointerdown=e=>{phv.setPointerCapture(e.pointerId);phv._d=1;phSetF(e)};phv.onpointermove=e=>{if(phv._d)phSetF(e)};phv.onpointerup=()=>phv._d=0;
+$('#pdl').onclick=async()=>{if(!phSrc)return err('Choose a photo first.');try{let o=phMake(phSrc);const f=$('#pfm').value;if(f==='jpeg'){const w=canvasOf(o.width,o.height),g=w.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(o,0,0);o=w}save(await mk(o,f,.92),'photo_edit.'+(f==='jpeg'?'jpg':f))}catch(e){err('Export failed. Try a smaller image.')}};
+
+let cpA=null,cpB=null;
+function cpPaint(){const z=$('#c100').checked;[[cpA,'#cpv'],[cpB,'#cpv2']].forEach(([c,id])=>{const v=$(id),g=v.getContext('2d');if(!c||!cpA){v.width=v.height=10;v.style.width='100%';return}let sx=0,sy=0,sw=cpA.width,sh=cpA.height;if(z){sw=Math.min(300,cpA.width);sh=Math.min(300,cpA.height);sx=(cpA.width-sw)/2;sy=(cpA.height-sh)/2}
+  v.width=z?sw:300;v.height=z?sh:Math.max(1,Math.round(300*cpA.height/cpA.width));v.style.width=z?sw+'px':'100%';const k=c.width/cpA.width;g.drawImage(c,sx*k,sy*k,sw*k,sh*k,0,0,v.width,v.height)})}
+$('#c100').oninput=cpPaint;
+$('#cf').onchange=async e=>{const f=e.target.files[0];if(!f)return;cpf=f;cpb=null;cpc=null;cpA=null;cpB=null;$('#cdl').disabled=true;const isI=f.type.startsWith('image/'),isP=f.type==='application/pdf'||/[.]pdf$/i.test(f.name);
+ $('#c1').textContent=f.name;$('#c2').textContent=f.type||'unknown';$('#c3').textContent=fmt(f.size);$('#c4').textContent='-';$('#c5').textContent='-';
+ $('#cfm').innerHTML=isI?[['jpeg','JPG'],['png','PNG'],['webp','WebP'],['pdf','PDF']].map(([v,t])=>`<option value='${v}'>${t}</option>`).join(''):isP?'<option value=pdf>PDF</option>':'<option value=gz>GZ (gzip)</option>';
+ try{if(isI){const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();cpc=canvasOf(im.naturalWidth,im.naturalHeight);cpc.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);cpA=cpc;$('#c4').textContent=cpc.width+'×'+cpc.height+' px'}
+  else if(isP){const doc=await pdfOpen(f);cpA=await pdfPage(doc,1,1800);$('#c4').textContent=doc.numPages+' page(s)'}}catch(x){err('Could not read this file for preview. You can still try Compress.')}cpPaint()};
+$('#cgo').onclick=async()=>{if(!cpf)return err('Choose a file first.');const bt=$('#cgo');bt.disabled=true;bt.textContent='Working...';
+ try{const f=cpf,fm=$('#cfm').value,al=$('#cal').checked,tg=+$('#cts').value>0?+$('#cts').value*(+$('#ctu').value):f.size*.5;let b,info='';cpB=null;
+  if(fm==='gz'){b=await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob()}
+  else if(f.type.startsWith('image/')){const c=canvasOf(cpc.width,cpc.height),x=c.getContext('2d');if(fm==='jpeg'||fm==='pdf'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(cpc,0,0);b=await mk(c,fm,.92);let cc=c;if(b.size>tg){const r=await fit(c,fm,tg,false,al);b=r.b;cc=r.c}info=cc.width+'×'+cc.height+' px';
+   if(fm==='pdf'){cpB=await pdfPage(await pdfOpen(b),1,Math.max(cc.width,cc.height))}else{const bm=await createImageBitmap(b);cpB=canvasOf(bm.width,bm.height);cpB.getContext('2d').drawImage(bm,0,0)}}
+  else{const doc=await pdfOpen(f),cs=[],np=Math.min(doc.numPages,30);for(let i=1;i<=np;i++)cs.push(await pdfPage(doc,i,1800));let q=.8,s=1;b=await encPages(cs,q,s);
+   if(b.size>tg){q=.75;for(let n=0;n<6&&b.size>tg&&s>.6;n++){s=Math.max(.6,s*Math.max(.7,Math.sqrt(tg/b.size))*.97);b=await encPages(cs,q,s)}
+    if(b.size>tg&&al){let lo=.45,hi=.75;for(let i=0;i<5;i++){q=(lo+hi)/2;const t=await encPages(cs,q,s);if(t.size>tg)hi=q;else lo=q}q=lo;b=await encPages(cs,q,s);for(let n=0;n<6&&b.size>tg&&s>.4;n++){s=Math.max(.4,s*Math.max(.7,Math.sqrt(tg/b.size))*.97);b=await encPages(cs,q,s)}}}
+   info=np+' page(s)'+(doc.numPages>30?' (first 30 only)':'');cpB=await pdfPage(await pdfOpen(b),1,Math.round(Math.max(cs[0].width,cs[0].height)*s))}
+  cpb=b;const pc=Math.round((1-b.size/f.size)*100);$('#c5').textContent=fmt(b.size)+(pc>=0?' ('+pc+'% smaller)':' ('+(-pc)+'% larger. This file is already compact, try another output)');if(info)$('#c4').textContent=info;$('#cdl').disabled=false;cpPaint()}
+ catch(x){err('Compression failed. This file type or your browser may not be supported.')}finally{bt.disabled=false;bt.textContent='Compress'}};
+
+/* ---------- v7: settings menu, translations, library select, looks, zoomable previews ---------- */
+const IC={undo:"<path d='M9 14L4 9l5-5'/><path d='M4 9h10a6 6 0 0 1 0 12h-3'/>",redo:"<path d='M15 14l5-5-5-5'/><path d='M20 9H10a6 6 0 0 0 0 12h3'/>",add:"<path d='M12 5v14M5 12h14'/>",layer:"<path d='M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12'/><circle cx='16' cy='6' r='2'/><circle cx='10' cy='12' r='2'/><circle cx='18' cy='18' r='2'/>",st:"<path d='M12 3l9 5-9 5-9-5 9-5z'/><path d='M3 13l9 5 9-5'/>",an:"<rect x='3' y='4' width='18' height='16' rx='2'/><path d='M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4'/>",ex:"<path d='M12 16V4M7 9l5-5 5 5'/><path d='M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5'/>",home:"<path d='M3 11l9-8 9 8'/><path d='M5 10v10h5v-6h4v6h5V10'/>",gear:"<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/>"};
+const ic=k=>`<svg class='ic' viewBox='0 0 24 24'>${IC[k]}</svg>`;
+[['#un','undo'],['#re','redo'],['.tab[data-t=add]','add'],['.tab[data-t=layer]','layer'],['.tab[data-t=st]','st'],['.tab[data-t=an]','an'],['#gx2','ex']].forEach(([s,k])=>$(s).innerHTML=ic(k));
+const hdr=document.querySelector('header'),nav=hdr.querySelector('nav');nav.querySelector('[data-v=home]').remove();nav.insertAdjacentHTML('beforeend','<button data-v=cp>Compressor</button><button data-v=ph>Photo Studio</button>');
+const sp=document.createElement('div');sp.id='sp';sp.innerHTML='<div class=note>Settings</div><div class=note>Language</div>';$('#theme').textContent='Dark mode';sp.append($('#lang'),$('#theme'),nav);document.body.append(sp);
+nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{show(b.dataset.v);sp.style.display='none'});
+hdr.insertAdjacentHTML('beforeend',`<button id=hbtn aria-label=Home>${ic('home')}</button><button id=sbtn aria-label=Settings>${ic('gear')}</button>`);
+$('#hbtn').onclick=()=>{show('home');sp.style.display='none'};$('#sbtn').onclick=()=>{sp.style.display=sp.style.display==='flex'?'none':'flex'};
+document.addEventListener('click',e=>{if(!sp.contains(e.target)&&!e.target.closest('#sbtn'))sp.style.display='none'});hh();
+
+const D={},LI=['bn','hi','es','fr','ar','pt','de','ja','ko','zh'];
+`Compressor|কমপ্রেসর|कंप्रेसर|Compresor|Compresseur|الضاغط|Compressor|Kompressor|圧縮|압축기|压缩器
+Photo Studio|ফটো স্টুডিও|फोटो स्टूडियो|Estudio de fotos|Studio photo|استوديو الصور|Estúdio de fotos|Fotostudio|フォトスタジオ|포토 스튜디오|照片工作室
+Recent|সাম্প্রতিক|हाल के|Recientes|Récents|الأحدث|Recentes|Zuletzt|最近|최근|最近
+How it works|কীভাবে কাজ করে|यह कैसे काम करता है|Cómo funciona|Comment ça marche|كيف يعمل|Como funciona|So funktioniert’s|使い方|사용 방법|使用说明
+Settings|সেটিংস|सेटिंग्स|Ajustes|Réglages|الإعدادات|Configurações|Einstellungen|設定|설정|设置
+Language|ভাষা|भाषा|Idioma|Langue|اللغة|Idioma|Sprache|言語|언어|语言
+Dark mode|ডার্ক মোড|डार्क मोड|Modo oscuro|Mode sombre|الوضع الداكن|Modo escuro|Dunkelmodus|ダークモード|다크 모드|深色模式
+Upload|আপলোড|अपलोड|Subir|Importer|رفع|Enviar|Hochladen|アップロード|업로드|上传
+Image|ছবি|इमेज|Imagen|Image|صورة|Imagem|Bild|画像|이미지|图片
+Sticker|স্টিকার|स्टिकर|Sticker|Sticker|ملصق|Figurinha|Sticker|ステッカー|스티커|贴纸
+Layer|লেয়ার|लेयर|Capa|Calque|طبقة|Camada|Ebene|レイヤー|레이어|图层
+Size|সাইজ|साइज़|Tamaño|Taille|الحجم|Tamanho|Größe|サイズ|크기|大小
+Rotate|ঘোরান|घुमाएं|Girar|Pivoter|تدوير|Girar|Drehen|回転|회전|旋转
+Colour|রং|रंग|Color|Couleur|اللون|Cor|Farbe|色|색상|颜色
+Outline|আউটলাইন|आउटलाइन|Contorno|Contour|حدود|Contorno|Kontur|輪郭|윤곽선|轮廓
+Shadow|ছায়া|छाया|Sombra|Ombre|ظل|Sombra|Schatten|影|그림자|阴影
+Erase|মুছুন|मिटाएं|Borrar|Effacer|مسح|Apagar|Radieren|消去|지우기|擦除
+Restore|ফিরিয়ে আনুন|वापस लाएं|Restaurar|Restaurer|استعادة|Restaurar|Wiederherstellen|復元|복원|恢复
+Brush|ব্রাশ|ब्रश|Pincel|Pinceau|فرشاة|Pincel|Pinsel|ブラシ|브러시|画笔
+Duplicate|ডুপ্লিকেট|डुप्लिकेट|Duplicar|Dupliquer|تكرار|Duplicar|Duplizieren|複製|복제|复制
+Animation|অ্যানিমেশন|एनीमेशन|Animación|Animation|الحركة|Animação|Animation|アニメーション|애니메이션|动画
+Play|চালান|चलाएं|Reproducir|Lecture|تشغيل|Reproduzir|Abspielen|再生|재생|播放
+Max file size|সর্বোচ্চ ফাইল সাইজ|अधिकतम फ़ाइल साइज़|Tamaño máximo|Taille max.|الحجم الأقصى|Tamanho máximo|Max. Dateigröße|最大ファイルサイズ|최대 파일 크기|最大文件大小
+Allow quality loss|মান কমতে দিন|गुणवत्ता कम होने दें|Permitir pérdida de calidad|Autoriser la perte de qualité|السماح بفقدان الجودة|Permitir perda de qualidade|Qualitätsverlust erlauben|画質低下を許可|화질 저하 허용|允许画质损失
+Download all in project|প্রজেক্টের সব ডাউনলোড|प्रोजेक्ट के सभी डाउनलोड करें|Descargar todo|Tout télécharger|تنزيل الكل|Baixar tudo|Alle herunterladen|すべてダウンロード|모두 다운로드|全部下载
+Format|ফরম্যাট|फ़ॉर्मेट|Formato|Format|الصيغة|Formato|Format|形式|형식|格式
+Dimensions|মাপ|आयाम|Dimensiones|Dimensions|الأبعاد|Dimensões|Abmessungen|寸法|해상도|尺寸
+File size|ফাইলের সাইজ|फ़ाइल साइज़|Tamaño de archivo|Taille du fichier|حجم الملف|Tamanho do arquivo|Dateigröße|ファイルサイズ|파일 크기|文件大小
+Transparency|স্বচ্ছতা|पारदर्शिता|Transparencia|Transparence|الشفافية|Transparência|Transparenz|透明度|투명도|透明度
+Status|অবস্থা|स्थिति|Estado|État|الحالة|Status|Status|状態|상태|状态
+Select all|সব নির্বাচন|सभी चुनें|Seleccionar todo|Tout sélectionner|تحديد الكل|Selecionar tudo|Alle auswählen|すべて選択|모두 선택|全选
+Delete selected|নির্বাচিত মুছুন|चुने हुए हटाएं|Eliminar selección|Supprimer la sélection|حذف المحدد|Excluir selecionados|Auswahl löschen|選択を削除|선택 삭제|删除所选
+Tap again to delete|আবার ট্যাপ করে মুছুন|फिर टैप करके हटाएं|Toca otra vez para eliminar|Touchez encore pour supprimer|المس مرة أخرى للحذف|Toque de novo para excluir|Nochmal tippen zum Löschen|もう一度タップで削除|한 번 더 눌러 삭제|再点一次删除
+Before|আগে|पहले|Antes|Avant|قبل|Antes|Vorher|前|이전|之前
+After|পরে|बाद में|Después|Après|بعد|Depois|Nachher|後|이후|之后
+Compress|কমপ্রেস করুন|कंप्रेस करें|Comprimir|Compresser|ضغط|Comprimir|Komprimieren|圧縮する|압축하기|压缩
+Original size|আসল সাইজ|मूल साइज़|Tamaño original|Taille d’origine|الحجم الأصلي|Tamanho original|Originalgröße|元のサイズ|원본 크기|原始大小
+New size|নতুন সাইজ|नया साइज़|Tamaño nuevo|Nouvelle taille|الحجم الجديد|Novo tamanho|Neue Größe|新しいサイズ|새 크기|新大小
+Output|আউটপুট|आउटपुट|Salida|Sortie|الإخراج|Saída|Ausgabe|出力|출력|输出
+Crop|ক্রপ|क्रॉप|Recortar|Recadrer|اقتصاص|Cortar|Zuschneiden|トリミング|자르기|裁剪
+Zoom|জুম|ज़ूम|Zoom|Zoom|تكبير|Zoom|Zoom|ズーム|확대|缩放
+Background blur %|ব্যাকগ্রাউন্ড ব্লার %|बैकग्राउंड ब्लर %|Desenfoque de fondo %|Flou d’arrière-plan %|تمويه الخلفية %|Desfoque de fundo %|Hintergrundunschärfe %|背景ぼかし %|배경 흐림 %|背景模糊 %
+Focus width %|ফোকাস চওড়া %|फोकस चौड़ाई %|Ancho de enfoque %|Largeur de netteté %|عرض التركيز %|Largura do foco %|Fokusbreite %|ピント幅 %|초점 너비 %|对焦宽度 %
+Focus height %|ফোকাস উচ্চতা %|फोकस ऊंचाई %|Alto de enfoque %|Hauteur de netteté %|ارتفاع التركيز %|Altura do foco %|Fokushöhe %|ピント高さ %|초점 높이 %|对焦高度 %
+Softness %|নরমভাব %|कोमलता %|Suavidad %|Douceur %|النعومة %|Suavidade %|Weichheit %|ぼかし幅 %|부드러움 %|柔和度 %
+Brightness|উজ্জ্বলতা|चमक|Brillo|Luminosité|السطوع|Brilho|Helligkeit|明るさ|밝기|亮度
+Contrast|কনট্রাস্ট|कंट्रास्ट|Contraste|Contraste|التباين|Contraste|Kontrast|コントラスト|대비|对比度
+Vignette %|ভিনিয়েট %|विग्नेट %|Viñeta %|Vignettage %|تعتيم الحواف %|Vinheta %|Vignette %|ビネット %|비네트 %|暗角 %
+Film grain %|ফিল্ম গ্রেন %|फिल्म ग्रेन %|Grano de película %|Grain de film %|حبيبات الفيلم %|Granulação %|Filmkorn %|フィルムグレイン %|필름 그레인 %|胶片颗粒 %
+Cinematic black bars|সিনেমাটিক কালো বার|सिनेमैटिक ब्लैक बार|Barras negras de cine|Bandes noires cinéma|أشرطة سوداء سينمائية|Barras pretas de cinema|Kino-Balken|シネマ黒帯|시네마 검은 띠|电影黑边
+Reset|রিসেট|रीसेट|Restablecer|Réinitialiser|إعادة ضبط|Redefinir|Zurücksetzen|リセット|초기화|重置
+Tap a colour to remove|রং ট্যাপ করে মুছুন|रंग टैप करके हटाएं|Toca un color para quitarlo|Touchez une couleur à retirer|المس لونًا لإزالته|Toque numa cor para remover|Farbe antippen zum Entfernen|色をタップして削除|색을 눌러 제거|点按颜色删除
+Select area to remove|অংশ নির্বাচন করে মুছুন|क्षेत्र चुनकर हटाएं|Seleccionar zona a quitar|Sélectionner la zone à retirer|تحديد منطقة للحذف|Selecionar área para remover|Bereich zum Entfernen wählen|削除する範囲を選択|제거할 영역 선택|选择要删除的区域
+White sticker border|সাদা স্টিকার বর্ডার|सफ़ेद स्टिकर बॉर्डर|Borde blanco|Bordure blanche|حد أبيض|Borda branca|Weißer Rand|白い縁取り|흰색 테두리|白色描边
+Transparent|স্বচ্ছ|पारदर्शी|Transparente|Transparent|شفاف|Transparente|Transparent|透明|투명|透明
+White|সাদা|सफ़ेद|Blanco|Blanc|أبيض|Branco|Weiß|白|흰색|白色
+Black|কালো|काला|Negro|Noir|أسود|Preto|Schwarz|黒|검정|黑色
+Add a photo, text or emoji, then drag it.|ছবি, টেক্সট বা ইমোজি যোগ করে টেনে সরান।|फोटो, टेक्स्ट या इमोजी जोड़ें और खींचकर सरकाएं।|Añade foto, texto o emoji y arrástralo.|Ajoutez une photo, du texte ou un emoji, puis faites-le glisser.|أضف صورة أو نصًا أو إيموجي ثم اسحبه.|Adicione foto, texto ou emoji e arraste.|Foto, Text oder Emoji hinzufügen und ziehen.|写真・テキスト・絵文字を追加してドラッグします。|사진, 텍스트, 이모지를 추가하고 끌어 옮기세요.|添加照片、文字或表情符号,然后拖动。
+Pick a photo, tap a look, adjust blur and crop.|ছবি বেছে লুক ট্যাপ করুন, ব্লার ও ক্রপ ঠিক করুন।|फोटो चुनें, लुक टैप करें, ब्लर और क्रॉप ठीक करें।|Elige una foto, toca un estilo, ajusta desenfoque y recorte.|Choisissez une photo, touchez un look, réglez flou et recadrage.|اختر صورة، المس مظهرًا، واضبط التمويه والاقتصاص.|Escolha uma foto, toque num estilo, ajuste desfoque e corte.|Foto wählen, Look antippen, Unschärfe und Zuschnitt anpassen.|写真を選び、ルックをタップして、ぼかしとトリミングを調整します。|사진을 고르고 룩을 누른 뒤 흐림과 자르기를 조정하세요.|选择照片,点按风格,再调整模糏和裁剪。
+Choose a file, set a max size, compress.|ফাইল বেছে সর্বোচ্চ সাইজ দিয়ে কমপ্রেস করুন।|फ़ाइल चुनें, अधिकतम साइज़ दें और कंप्रेस करें।|Elige un archivo, fija un tamaño máximo y comprime.|Choisissez un fichier, fixez une taille max, compressez.|اختر ملفًا وحدد حجمًا أقصى ثم اضغط.|Escolha um arquivo, defina o tamanho máximo e comprima.|Datei wählen, Maximalgröße setzen, komprimieren.|ファイルを選び、最大サイズを決めて圧縮します。|파일을 고르고 최대 크기를 정해 압축하세요.|选择文件,设置最大大小,然后压缩。
+Choose Sticker, Image or GIF, set size, download.|স্টিকার, ইমেজ বা GIF বেছে সাইজ দিয়ে ডাউনলোড করুন।|स्टिकर, इमेज या GIF चुनें, साइज़ तय करें और डाउनलोड करें।|Elige Sticker, Imagen o GIF, define el tamaño y descarga.|Choisissez Sticker, Image ou GIF, réglez la taille, téléchargez.|اختر ملصقًا أو صورة أو GIF وحدد الحجم ثم نزّل.|Escolha Figurinha, Imagem ou GIF, defina o tamanho e baixe.|Sticker, Bild oder GIF wählen, Größe festlegen, herunterladen.|ステッカー・画像・GIFを選び、サイズを決めてダウンロードします。|스티커, 이미지, GIF를 고르고 크기를 정해 다운로드하세요.|选择贴纸、图片或GIF,设置大小后下载。
+Pick a motion for a layer, press Play, export GIF.|লেয়ারে মোশন বেছে চালান, তারপর GIF এক্সপোর্ট করুন।|लेयर के लिए मोशन चुनें, चलाएं, फिर GIF एक्सपोर्ट करें।|Elige un movimiento para una capa, reproduce y exporta GIF.|Choisissez un mouvement pour un calque, lisez, exportez en GIF.|اختر حركة لطبقة ثم شغّلها وصدّر GIF.|Escolha um movimento para a camada, reproduza e exporte GIF.|Bewegung für eine Ebene wählen, abspielen, als GIF exportieren.|レイヤーの動きを選んで再生し、GIFで書き出します。|레이어에 동작을 고르고 재생한 뒤 GIF로 내보내세요.|为图层选择动作,播放,然后导出GIF。
+Stickers save automatically. Select or delete them here.|স্টিকার নিজে থেকেই সেভ হয়। এখানে বেছে বা মুছে ফেলুন।|स्टिकर अपने आप सेव होते हैं। यहां चुनें या हटाएं।|Los stickers se guardan solos. Selecciónalos o elimínalos aquí.|Les stickers sont enregistrés seuls. Sélectionnez ou supprimez-les ici.|تُحفظ الملصقات تلقائيًا. حدّدها أو احذفها هنا.|As figurinhas são salvas sozinhas. Selecione ou exclua aqui.|Sticker werden automatisch gespeichert. Hier auswählen oder löschen.|ステッカーは自動保存されます。ここで選択・削除できます。|스티커는 자동 저장됩니다. 여기서 선택하거나 삭제하세요.|贴纸会自动保存。可在此选择或删除。`.split('\n').forEach(l=>{const r=l.split('|');D[r[0]]=r.slice(1)});
+const tx=en=>{const i=LI.indexOf($('#lang').value),d=D[en];return i<0||!d?en:d[i]};
+function applyTr(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const p=n.parentNode.nodeName;if(p==='SCRIPT'||p==='STYLE')continue;if(n._t!==undefined&&n.nodeValue!==n._t)n._o=undefined;if(n._o===undefined)n._o=n.nodeValue;const k=n._o.trim(),v=D[k]?n._o.replace(k,tx(k)):n._o;if(n.nodeValue!==v)n.nodeValue=v;n._t=n.nodeValue}}
+let trT;new MutationObserver(()=>{clearTimeout(trT);trT=setTimeout(applyTr,60)}).observe(document.body,{childList:true,subtree:true,characterData:true});
+const HW=[['Sticker','Add a photo, text or emoji, then drag it.'],['Photo Studio','Pick a photo, tap a look, adjust blur and crop.'],['Compressor','Choose a file, set a max size, compress.'],['Export','Choose Sticker, Image or GIF, set size, download.'],['GIF','Pick a motion for a layer, press Play, export GIF.'],['Library','Stickers save automatically. Select or delete them here.']];let hwI=0;
+function renderHow(){const lg=L[$('#lang').value]||L.en,box=$('#hw');box.innerHTML='';HW.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n==='Export'?lg[4]:n==='Library'?lg[3]:tx(n);b.className=i===hwI?'on':'';b.onclick=()=>{hwI=i;renderHow()};box.append(b)});$('#hwt').textContent=tx(HW[hwI][1])}
+const setLang0=setLang;setLang=c=>{setLang0(c);applyTr();renderHow()};
+
+let libSel=new Set(),libArm=0;
+$('#libg').insertAdjacentHTML('beforebegin','<div class=row><button id=lsa>Select all</button><button id=lde disabled>Delete selected</button></div>');
+function libUI(){$('#lde').textContent=(libArm?tx('Tap again to delete'):tx('Delete selected'))+(libSel.size?' ('+libSel.size+')':'');$('#lde').disabled=!libSel.size}
+function drawLib(){const g=$('#libg');g.innerHTML='';P.stickers.forEach((s,i)=>{const d=document.createElement('div');d.className='th';d.style.position='relative';const w=document.createElement('div');w.className='cb';w.append(thumb(s,160));const cb=document.createElement('input');cb.type='checkbox';cb.checked=libSel.has(i);cb.style.cssText='position:absolute;top:10px;left:10px;width:22px;height:22px';cb.onclick=e=>{e.stopPropagation();if(cb.checked)libSel.add(i);else libSel.delete(i);libArm=0;libUI()};d.append(cb,w,Object.assign(document.createElement('div'),{textContent:s.name}));d.onclick=()=>open(i);g.append(d)});libUI()}
+$('#lsa').onclick=()=>{libSel=libSel.size===P.stickers.length?new Set():new Set(P.stickers.keys());libArm=0;drawLib()};
+$('#lde').onclick=()=>{if(!libArm){libArm=1;libUI();setTimeout(()=>{libArm=0;libUI()},4000);return}const keep=P.stickers.filter((_,i)=>!libSel.has(i));P.stickers=keep.length?keep:[mkSticker()];cur=0;sel=-1;hist=[];redo=[];libSel=new Set();libArm=0;sync();draw();persist();drawLib()};
+
+const PL=o=>({b:0,c:1,s:1,wr:0,wb:0,tl:0,f:0,v:0,g:0,bars:0,...o});let phLook='none';
+Object.keys(LK).forEach(k=>delete LK[k]);
+Object.assign(LK,{none:PL({n:'Original'}),cin:PL({n:'Cinematic',b:-4,c:1.15,s:.92,tl:.35,v:35,g:12,bars:1}),blk:PL({n:'Blockbuster',c:1.25,tl:.55,v:45,g:8,bars:1}),moody:PL({n:'Moody',b:-14,c:1.2,s:.8,wr:-4,wb:8,tl:.2,v:55,g:10}),gold:PL({n:'Golden hour',b:6,c:1.08,s:1.15,wr:22,wb:-18,tl:.1,v:25,g:5}),cold:PL({n:'Cold blue',c:1.1,s:.9,wr:-16,wb:20,tl:.15,v:25,g:8}),warm:PL({n:'Warm film',c:1.05,s:1.05,wr:14,wb:-12,v:15,g:10}),noir:PL({n:'Noir',c:1.25,s:0,v:35,g:15}),vint:PL({n:'Vintage',c:.9,s:.75,wr:10,f:16,v:30,g:25}),matte:PL({n:'Matte',b:4,c:.85,s:.9,f:20,v:10,g:5}),pop:PL({n:'Vivid pop',b:3,c:1.2,s:1.4}),cyber:PL({n:'Cyberpunk',b:-6,c:1.2,s:1.25,wr:18,wb:22,tl:-.3,v:40,g:10}),pastel:PL({n:'Pastel',b:12,c:.85,s:.8,wr:6,wb:4,f:14}),drama:PL({n:'Drama B&W',b:-4,c:1.45,s:0,v:50,g:25})});
+const lkRow=$('#plk').closest('.row');lkRow.id='plks';lkRow.style.cssText='flex-wrap:nowrap;overflow-x:auto;align-items:stretch;padding-bottom:6px';lkRow.innerHTML='';
+function grade(g,W,H,lk,B,C,Sa,vg,gn){if(!(B||C!==1||Sa!==1||lk.wr||lk.wb||lk.tl||lk.f||vg||gn))return;const d=g.getImageData(0,0,W,H),a=d.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;let r=a[i]+B,gg=a[i+1]+B,b=a[i+2]+B;r=(r-128)*C+128;gg=(gg-128)*C+128;b=(b-128)*C+128;const l=.299*r+.587*gg+.114*b;r=l+(r-l)*Sa;gg=l+(gg-l)*Sa;b=l+(b-l)*Sa;const t=(l-128)/128*lk.tl*60;r+=lk.wr+t+lk.f;gg+=lk.f;b+=lk.wb-t+lk.f;
+  if(vg){const dx=(x/W-.5)*2,dy=(y/H-.5)*2,k=1-vg*Math.min(1,(dx*dx+dy*dy)/2);r*=k;gg*=k;b*=k}if(gn){const n=(Math.random()-.5)*gn*70;r+=n;gg+=n;b+=n}a[i]=r;a[i+1]=gg;a[i+2]=b}g.putImageData(d,0,0)}
+function phMake(src){const ar=$('#par').value,z=V('pz')/100;let sw=src.width,sh=src.height;if(ar!=='o'){const[a,b]=ar.split(':').map(Number),t=a/b;if(sw/sh>t)sw=sh*t;else sh=sw/t}sw/=z;sh/=z;const sx=(src.width-sw)*V('px')/100,sy=(src.height-sh)*V('py')/100;
+ const W=Math.round(sw),H=Math.round(sh),out=canvasOf(W,H),g=out.getContext('2d');g.drawImage(src,sx,sy,sw,sh,0,0,W,H);
+ const bl=V('pbl');if(bl>0){const bc=blurC(out,1+bl/100*W*.015),mc=canvasOf(W,H),mg=mc.getContext('2d'),rx=V('pfs')/100*W*.5,ry=V('pfh')/100*W*.5;mg.fillStyle='#000';mg.beginPath();if($('#pfsh').value==='r')mg.rect(phF.x*W-rx,phF.y*H-ry,rx*2,ry*2);else mg.ellipse(phF.x*W,phF.y*H,rx,ry,0,0,7);mg.fill();const sf=V('pfe'),mm=sf>0?blurC(mc,1+sf/100*W*.05):mc,m=canvasOf(W,H),m2=m.getContext('2d');m2.drawImage(out,0,0);m2.globalCompositeOperation='destination-in';m2.drawImage(mm,0,0);g.clearRect(0,0,W,H);g.drawImage(bc,0,0);g.drawImage(m,0,0)}
+ const lk=LK[phLook]||LK.none;grade(g,W,H,lk,lk.b+V('pbr'),lk.c*(1+V('pct')/100),lk.s*(1+V('psa')/100),V('pvg')/100,V('pgr')/100);
+ if($('#plb').checked){const bh=Math.max(0,(H-W/2.39)/2);g.fillStyle='#000';g.fillRect(0,0,W,bh);g.fillRect(0,H-bh,W,bh)}return out}
+function phRender(){if(!phP)return;const o=phMake(phP);phv.width=o.width;phv.height=o.height;const g=phv.getContext('2d');g.drawImage(o,0,0);if(V('pbl')>0){const rx=V('pfs')/100*o.width*.5,ry=V('pfh')/100*o.width*.5,cx0=phF.x*o.width,cy0=phF.y*o.height;g.save();g.strokeStyle='#fff';g.setLineDash([8,6]);g.lineWidth=2;g.beginPath();if($('#pfsh').value==='r')g.rect(cx0-rx,cy0-ry,rx*2,ry*2);else g.ellipse(cx0,cy0,rx,ry,0,0,7);g.stroke();g.restore()}}
+function phThumbs(){const box=$('#plks');box.innerHTML='';Object.entries(LK).forEach(([k,lk])=>{const b=document.createElement('button');b.dataset.k=k;b.className=k===phLook?'on':'';b.style.cssText='padding:3px;flex:none;width:78px;text-align:center';const c=canvasOf(70,52),g=c.getContext('2d'),s=Math.max(70/phP.width,52/phP.height);g.drawImage(phP,(70-phP.width*s)/2,(52-phP.height*s)/2,phP.width*s,phP.height*s);grade(g,70,52,lk,lk.b,lk.c,lk.s,lk.v/100,lk.g/100);c.style.cssText='width:100%;display:block';const t=document.createElement('div');t.textContent=lk.n;t.style.fontSize='11px';b.append(c,t);b.onclick=()=>applyLook(k);box.append(b)})}
+function applyLook(k){phLook=k;const lk=LK[k];$('#pvg').value=lk.v;$('#pgr').value=lk.g;$('#plb').checked=!!lk.bars;$$('#plks button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));phDraw()}
+function phSet(c){phSrc=c;const m=Math.min(1,1000/Math.max(c.width,c.height));phP=canvasOf(Math.round(c.width*m),Math.round(c.height*m));phP.getContext('2d').drawImage(c,0,0,phP.width,phP.height);phThumbs()}
+$('#pre').onclick=()=>{$$('#ph input[type=range]').forEach(e=>e.value=e.defaultValue);$('#par').value='o';$('#plb').checked=false;phF={x:.5,y:.5};applyLook('none')};
+$('#pdl').onclick=async()=>{if(!phSrc)return err('Choose a photo first.');try{let o=phMake(phSrc);const f=$('#pfm').value;if(f==='jpeg'){const w=canvasOf(o.width,o.height),g=w.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(o,0,0);o=w}const tg=+$('#pts').value>0?+$('#pts').value*(+$('#ptu').value):0,r=await fit(o,f,tg,false,$('#pal').checked);save(r.b,'photo_edit.'+(f==='jpeg'?'jpg':f));$('#pres').textContent='Saved '+fmt(r.b.size)+' at '+r.c.width+'×'+r.c.height+' px.'+(tg&&r.b.size<tg*.9?' Bigger sizes are limited to 6000 px, so this is the largest possible.':'')}catch(e){err('Export failed. Try a smaller size.')}};
+
+function zoomable(cs){const st={s:1,x:0,y:0,n:0},ps=new Map();let d0=1,s0=1;
+ const ap=()=>cs.forEach(c=>{c.style.transformOrigin='0 0';c.style.transform=`translate(${st.x}px,${st.y}px) scale(${st.s})`}),
+ cl=()=>{const c=cs[0],b=c.parentElement,w=c.offsetWidth*st.s,h=c.offsetHeight*st.s;st.x=Math.max(Math.min(0,b.clientWidth-w),Math.min(0,st.x));st.y=Math.max(Math.min(0,b.clientHeight-h),Math.min(0,st.y))},
+ zm=(b,mx,my,ns)=>{ns=Math.max(1,Math.min(8,ns));st.x=mx-(mx-st.x)*ns/st.s;st.y=my-(my-st.y)*ns/st.s;st.s=ns;cl();ap()};
+ st.reset=()=>{st.s=1;st.x=st.y=0;ap()};
+ cs.forEach(c=>{const b=c.parentElement;b.style.overflow='hidden';b.style.touchAction='none';
+  b.addEventListener('pointerdown',e=>{ps.set(e.pointerId,{x:e.clientX,y:e.clientY});st.n=ps.size;if(ps.size===2){const a=[...ps.values()];d0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;s0=st.s}});
+  b.addEventListener('pointermove',e=>{const p=ps.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+   if(ps.size>=2){const a=[...ps.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),r=b.getBoundingClientRect();zm(b,(a[0].x+a[1].x)/2-r.left,(a[0].y+a[1].y)/2-r.top,s0*d/d0)}else if(st.s>1){st.x+=dx;st.y+=dy;cl();ap()}});
+  const up=e=>{ps.delete(e.pointerId);st.n=ps.size};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('dblclick',st.reset);
+  b.addEventListener('wheel',e=>{e.preventDefault();const r=b.getBoundingClientRect();zm(b,e.clientX-r.left,e.clientY-r.top,st.s*(e.deltaY<0?1.15:.87))},{passive:false})});return st}
+const zpv=zoomable([phv]);
+const phSetF2=e=>{if(zpv.s>1||zpv.n>1)return;const r=phv.getBoundingClientRect();phF={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};phDraw()};
+phv.onpointerdown=e=>{phv.setPointerCapture(e.pointerId);phv._d=1;phSetF2(e)};phv.onpointermove=e=>{if(phv._d)phSetF2(e)};phv.onpointerup=()=>phv._d=0;
+zoomable([$('#cpv'),$('#cpv2')]);zoomable([$('#xp')]);
+renderHow();
+
+/* ---------- boot ---------- */
+(async()=>{setLang(ls.get('sl_lang','en'));await load();sync();draw();drawRecent()})();
+</script></body></html>
